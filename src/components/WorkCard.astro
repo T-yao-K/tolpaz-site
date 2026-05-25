@@ -1,0 +1,48 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  entry: CollectionEntry<"works">;
+}
+
+const { entry } = Astro.props;
+const { title, description, period, tags, heroImage } = entry.data;
+const href = `/works/${entry.id}/`;
+---
+
+<article
+  class="group rounded-xl border border-border bg-bg-elevated overflow-hidden transition-colors hover:border-accent"
+>
+  <a href={href} class="block no-underline hover:no-underline">
+    {
+      heroImage && (
+        <div class="aspect-[16/9] overflow-hidden bg-bg">
+          <img
+            src={heroImage}
+            alt={title}
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        </div>
+      )
+    }
+    <div class="p-5 flex flex-col gap-3">
+      <h3 class="font-bold text-lg text-text leading-snug">{title}</h3>
+      <p class="text-text-muted text-sm leading-relaxed line-clamp-3">{description}</p>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+        {period && <span>{period}</span>}
+        {
+          tags && tags.length > 0 && (
+            <ul class="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <li class="border border-border rounded-full px-2 py-0.5 text-[11px]">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </div>
+  </a>
+</article>

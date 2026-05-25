@@ -1,0 +1,149 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const diary = (await getCollection("diary", ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  );
+  return diary.map((entry, idx) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      newer: idx > 0 ? diary[idx - 1] : null,
+      older: idx < diary.length - 1 ? diary[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<"diary">;
+  newer: CollectionEntry<"diary"> | null;
+  older: CollectionEntry<"diary"> | null;
+}
+
+const { entry, newer, older } = Astro.props;
+const { Content } = await render(entry);
+const { title, date, summary } = entry.data;
+
+const dateStr = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  weekday: "short",
+}).format(date);
+---
+
+<BaseLayout title={`${title} | Diary`} description={summary ?? title}>
+  <article class="flex flex-col gap-8">
+    <p>
+      <a href="/diary/" class="text-sm text-text-muted hover:text-accent">← Diary一覧へ</a>
+    </p>
+
+    <header class="flex flex-col gap-3 pb-6 border-b border-border">
+      <time
+        class="text-text-muted text-sm font-mono"
+        datetime={date.toISOString()}
+      >
+        {dateStr}
+      </time>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+        {title}
+      </h1>
+      {summary && <p class="text-text-muted leading-relaxed">{summary}</p>}
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <nav class="grid gap-3 sm:grid-cols-2 pt-6 border-t border-border">
+      {
+        older ? (
+          <a
+            href={`/diary/${older.id}/`}
+            class="border border-border rounded-lg p-4 no-underline hover:border-accent hover:no-underline flex flex-col gap-1"
+          >
+            <span class="text-text-muted text-xs">← 古い日報</span>
+            <span class="text-text font-semibold">{older.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        newer ? (
+          <a
+            href={`/diary/${newer.id}/`}
+            class="border border-border rounded-lg p-4 no-underline hover:border-accent hover:no-underline flex flex-col gap-1 sm:text-right"
+          >
+            <span class="text-text-muted text-xs">新しい日報 →</span>
+            <span class="text-text font-semibold">{newer.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>
+
+<style>
+  .prose {
+    color: var(--color-text);
+    line-height: 1.8;
+  }
+  .prose :global(h2) {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid var(--color-accent);
+    padding-left: 0.75rem;
+  }
+  .prose :global(h3) {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+  .prose :global(p) {
+    margin: 1rem 0;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 1rem 0;
+    padding-left: 1.5rem;
+  }
+  .prose :global(ul) {
+    list-style: disc;
+  }
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+  .prose :global(li) {
+    margin: 0.25rem 0;
+  }
+  .prose :global(code) {
+    background: var(--color-bg-elevated);
+    padding: 0.15em 0.4em;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .prose :global(pre) {
+    background: var(--color-bg-elevated);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    margin: 1.25rem 0;
+  }
+  .prose :global(blockquote) {
+    border-left: 4px solid var(--color-border);
+    padding-left: 1rem;
+    color: var(--color-text-muted);
+    margin: 1rem 0;
+  }
+</style>

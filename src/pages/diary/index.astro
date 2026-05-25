@@ -1,0 +1,46 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DiaryItem from "../../components/DiaryItem.astro";
+
+const all = (await getCollection("diary", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+const grouped: Record<string, typeof all> = {};
+for (const entry of all) {
+  const year = String(entry.data.date.getFullYear());
+  if (!grouped[year]) grouped[year] = [];
+  grouped[year].push(entry);
+}
+const years = Object.keys(grouped).sort((a, b) => Number(b) - Number(a));
+---
+
+<BaseLayout title="Diary | Toya Okabe (T-yao-K / ToLpaz)" description="日報・日々の記録">
+  <div class="flex flex-col gap-10">
+    <header class="flex flex-col gap-2">
+      <p class="text-text-muted text-sm tracking-[0.2em] uppercase">Diary</p>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">日報</h1>
+      <p class="text-text-muted">活動・学び・考えごとの蓄積。</p>
+    </header>
+
+    {
+      all.length === 0 ? (
+        <p class="text-text-muted">まだ日報がありません。</p>
+      ) : (
+        years.map((year) => (
+          <section class="flex flex-col gap-3">
+            <h2 class="text-xl font-bold tracking-tight text-text-muted font-mono">
+              {year}
+            </h2>
+            <div class="border-t border-border">
+              {grouped[year].map((entry) => (
+                <DiaryItem entry={entry} />
+              ))}
+            </div>
+          </section>
+        ))
+      )
+    }
+  </div>
+</BaseLayout>

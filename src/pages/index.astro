@@ -1,17 +1,72 @@
 ---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeroVisual from "../components/HeroVisual.astro";
+import WorkCard from "../components/WorkCard.astro";
+import DiaryItem from "../components/DiaryItem.astro";
 
+const works = (await getCollection("works", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+const diary = (await getCollection("diary", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 5);
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout title="Toya Okabe (T-yao-K / ToLpaz)">
+  <div class="flex flex-col gap-16">
+    <HeroVisual />
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl font-bold tracking-tight">About</h2>
+      <p class="text-text leading-relaxed">
+        山口大学大学院M2。山口VRサークル <strong class="text-accent">FUGU</strong> 代表、
+        <strong class="text-accent">Iwaken Lab.</strong> メンバー、
+        <strong class="text-accent">MyDearest</strong> インターン。
+      </p>
+      <p class="text-text-muted leading-relaxed">
+        VR / XR / Unity / Web Frontend を主軸に、地域とテクノロジーを横断して活動しています。
+      </p>
+      <p>
+        <a href="/about/" class="text-sm">詳細プロフィールへ →</a>
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-5">
+      <div class="flex items-baseline justify-between">
+        <h2 class="text-2xl font-bold tracking-tight">Latest Works</h2>
+        <a href="/works/" class="text-sm">すべて見る →</a>
+      </div>
+      {
+        works.length === 0 ? (
+          <p class="text-text-muted">まだ実績がありません。</p>
+        ) : (
+          <div class="grid gap-5 sm:grid-cols-2">
+            {works.map((entry) => (
+              <WorkCard entry={entry} />
+            ))}
+          </div>
+        )
+      }
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <div class="flex items-baseline justify-between">
+        <h2 class="text-2xl font-bold tracking-tight">Latest Diary</h2>
+        <a href="/diary/" class="text-sm">すべて見る →</a>
+      </div>
+      {
+        diary.length === 0 ? (
+          <p class="text-text-muted">まだ日報がありません。</p>
+        ) : (
+          <div class="border-t border-border">
+            {diary.map((entry) => (
+              <DiaryItem entry={entry} />
+            ))}
+          </div>
+        )
+      }
+    </section>
+  </div>
+</BaseLayout>

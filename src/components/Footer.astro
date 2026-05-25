@@ -1,0 +1,37 @@
+---
+const socials = [
+  { label: "GitHub", url: "https://github.com/T-yao-K" },
+  { label: "X", url: "https://x.com/T_yao_K" },
+  { label: "note", url: "https://note.com/tolpaz/" },
+  {
+    label: "VRChat",
+    url: "https://vrchat.com/home/user/usr_ac13bafe-d8db-4be3-a7c9-8697200d0b66",
+  },
+];
+
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-border mt-16">
+  <div class="mx-auto max-w-3xl px-5 py-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-text-muted text-sm">
+      &copy; {year} Toya Okabe (T-yao-K / ToLpaz)
+    </p>
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {
+        socials.map((s) => (
+          <li>
+            <a
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-text-muted hover:text-accent no-underline hover:underline"
+            >
+              {s.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</footer>

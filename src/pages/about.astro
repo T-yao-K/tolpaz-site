@@ -1,0 +1,148 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const affiliations = [
+  { label: "山口大学大学院 M2（修論取組中）", url: null, period: null },
+  {
+    label: "山口VRサークル \"FUGU\" 代表",
+    url: "https://yamaguchi-vr-fugu.vercel.app/",
+    period: "2024/11 〜",
+  },
+  {
+    label: "Iwaken Lab. メンバー",
+    url: "https://iwakenlab.com/",
+    period: "2024/10 〜",
+  },
+  {
+    label: "Code for Yamaguchi コアメンバー",
+    url: null,
+    period: "2024/07 〜",
+  },
+  {
+    label: "MyDearest 株式会社 インターン",
+    url: "https://mydearestvr.com/",
+    period: "2026/02 〜",
+  },
+  {
+    label: "PNGミュージアム ワールド班",
+    url: null,
+    period: "2025/01 〜",
+  },
+];
+
+const skills = {
+  "VR / XR": ["Unity", "VRChat SDK", "Meta XR", "Blender"],
+  Web: ["TypeScript", "React", "Next.js", "Astro"],
+  その他: ["Python", "Figma", "Git / GitHub"],
+};
+
+const highlights = [
+  "宇部市・教育委員会との連携VRイベント企画運営",
+  "大阪・関西万博のデジタル学園祭でVRコンテンツ展示",
+  "スキャンソン（3Dスキャン × ハッカソン）を県内各所で開催",
+  "Iwaken Lab. での共同研究・登壇",
+  "MyDearest 株式会社でのインターンシップ参画",
+];
+
+const socials = [
+  { label: "GitHub", url: "https://github.com/T-yao-K" },
+  { label: "X (Twitter)", url: "https://x.com/T_yao_K" },
+  { label: "note", url: "https://note.com/tolpaz/" },
+  {
+    label: "VRChat",
+    url: "https://vrchat.com/home/user/usr_ac13bafe-d8db-4be3-a7c9-8697200d0b66",
+  },
+];
+---
+
+<BaseLayout
+  title="About | Toya Okabe (T-yao-K / ToLpaz)"
+  description="Toya Okabe (T-yao-K / ToLpaz) の詳細プロフィール"
+>
+  <article class="flex flex-col gap-12">
+    <header class="flex flex-col gap-3">
+      <p class="text-text-muted text-sm tracking-[0.2em] uppercase">About</p>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+        Toya Okabe <span class="text-accent">/ T-yao-K / ToLpaz</span>
+      </h1>
+      <p class="text-text-muted leading-relaxed">
+        山口大学大学院M2。VR/XR と Web Frontend を主軸に、山口県と VRChat
+        を舞台にした「異世界の実装」をテーマに活動しています。
+      </p>
+    </header>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-xl font-bold tracking-tight border-l-4 border-accent pl-3">
+        所属
+      </h2>
+      <ul class="flex flex-col gap-2">
+        {
+          affiliations.map((a) => (
+            <li class="flex flex-col sm:flex-row sm:items-baseline sm:gap-3">
+              {a.url ? (
+                <a href={a.url} target="_blank" rel="noopener noreferrer">
+                  {a.label}
+                </a>
+              ) : (
+                <span class="text-text">{a.label}</span>
+              )}
+              {a.period && (
+                <span class="text-text-muted text-xs font-mono">{a.period}</span>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-xl font-bold tracking-tight border-l-4 border-accent pl-3">
+        スキル
+      </h2>
+      <dl class="flex flex-col gap-3">
+        {
+          Object.entries(skills).map(([category, items]) => (
+            <div class="flex flex-col sm:flex-row sm:gap-4">
+              <dt class="text-text-muted text-sm sm:w-32 shrink-0">{category}</dt>
+              <dd>
+                <ul class="flex flex-wrap gap-1.5">
+                  {items.map((s) => (
+                    <li class="border border-border rounded-full px-2.5 py-0.5 text-xs text-text">
+                      {s}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-xl font-bold tracking-tight border-l-4 border-accent pl-3">
+        ハイライト
+      </h2>
+      <ul class="list-disc pl-5 flex flex-col gap-1.5 text-text marker:text-accent">
+        {highlights.map((h) => <li>{h}</li>)}
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-xl font-bold tracking-tight border-l-4 border-accent pl-3">
+        Links
+      </h2>
+      <ul class="flex flex-wrap gap-x-5 gap-y-2">
+        {
+          socials.map((s) => (
+            <li>
+              <a href={s.url} target="_blank" rel="noopener noreferrer">
+                {s.label} ↗
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+</BaseLayout>

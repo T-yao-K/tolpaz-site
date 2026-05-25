@@ -1,0 +1,176 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const works = await getCollection("works", ({ data }) => !data.draft);
+  return works.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<"works">;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, description, period, role, stack, tags, links, heroImage } = entry.data;
+---
+
+<BaseLayout title={`${title} | Works`} description={description} ogImage={heroImage}>
+  <article class="flex flex-col gap-8">
+    <p>
+      <a href="/works/" class="text-sm text-text-muted hover:text-accent">← Works一覧へ</a>
+    </p>
+
+    <header class="flex flex-col gap-4 pb-6 border-b border-border">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+        {title}
+      </h1>
+      <p class="text-text-muted leading-relaxed">{description}</p>
+
+      <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm mt-2">
+        {
+          period && (
+            <>
+              <dt class="text-text-muted">期間</dt>
+              <dd class="text-text">{period}</dd>
+            </>
+          )
+        }
+        {
+          role && role.length > 0 && (
+            <>
+              <dt class="text-text-muted">役割</dt>
+              <dd class="text-text">{role.join(" / ")}</dd>
+            </>
+          )
+        }
+        {
+          stack && stack.length > 0 && (
+            <>
+              <dt class="text-text-muted">技術</dt>
+              <dd class="text-text">
+                <ul class="flex flex-wrap gap-1.5">
+                  {stack.map((s) => (
+                    <li class="border border-border rounded-full px-2.5 py-0.5 text-xs">
+                      {s}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          )
+        }
+        {
+          tags && tags.length > 0 && (
+            <>
+              <dt class="text-text-muted">タグ</dt>
+              <dd class="text-text">
+                <ul class="flex flex-wrap gap-1.5">
+                  {tags.map((t) => (
+                    <li class="text-text-muted text-xs">#{t}</li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          )
+        }
+        {
+          links && links.length > 0 && (
+            <>
+              <dt class="text-text-muted">リンク</dt>
+              <dd>
+                <ul class="flex flex-wrap gap-x-4 gap-y-1">
+                  {links.map((l) => (
+                    <li>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer">
+                        {l.label} ↗
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          )
+        }
+      </dl>
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .prose {
+    color: var(--color-text);
+    line-height: 1.8;
+  }
+  .prose :global(h2) {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid var(--color-accent);
+    padding-left: 0.75rem;
+  }
+  .prose :global(h3) {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+  .prose :global(p) {
+    margin: 1rem 0;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 1rem 0;
+    padding-left: 1.5rem;
+  }
+  .prose :global(ul) {
+    list-style: disc;
+  }
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+  .prose :global(li) {
+    margin: 0.25rem 0;
+  }
+  .prose :global(code) {
+    background: var(--color-bg-elevated);
+    padding: 0.15em 0.4em;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .prose :global(pre) {
+    background: var(--color-bg-elevated);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    margin: 1.25rem 0;
+  }
+  .prose :global(pre code) {
+    background: transparent;
+    padding: 0;
+  }
+  .prose :global(blockquote) {
+    border-left: 4px solid var(--color-border);
+    padding-left: 1rem;
+    color: var(--color-text-muted);
+    margin: 1rem 0;
+  }
+  .prose :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    margin: 1.5rem 0;
+  }
+</style>

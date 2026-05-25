@@ -1,0 +1,40 @@
+---
+---
+
+<section
+  class="hero relative overflow-hidden rounded-2xl border border-border bg-bg-elevated px-6 py-16 sm:py-24 text-center"
+>
+  <div class="hero__glow" aria-hidden="true"></div>
+  <div class="relative z-10 mx-auto max-w-2xl flex flex-col gap-6">
+    <p class="text-text-muted text-sm tracking-[0.2em] uppercase">Portfolio &amp; Diary</p>
+    <h1 class="font-extrabold tracking-tight leading-tight text-4xl sm:text-6xl">
+      <span class="block text-text">Toya Okabe</span>
+      <span class="block text-accent mt-2 text-2xl sm:text-3xl font-bold">
+        T-yao-K / ToLpaz
+      </span>
+    </h1>
+    <p class="text-text-muted text-base sm:text-lg">
+      異世界とか、ファンタジーな世界観にとてもワクワクする人。
+    </p>
+    <p class="text-text text-lg sm:text-xl leading-relaxed">
+      VRChat と山口県を舞台に、<br class="sm:hidden" />
+      <span class="text-accent">"理不尽を上書きする異世界"</span> を実装する。
+    </p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    isolation: isolate;
+  }
+  .hero__glow {
+    position: absolute;
+    inset: -20%;
+    background:
+      radial-gradient(60% 50% at 30% 20%, rgba(124, 92, 255, 0.25), transparent 70%),
+      radial-gradient(50% 40% at 80% 80%, rgba(124, 92, 255, 0.18), transparent 70%);
+    filter: blur(20px);
+    z-index: 0;
+    pointer-events: none;
+  }
+</style>

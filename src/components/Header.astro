@@ -1,0 +1,47 @@
+---
+const pathname = Astro.url.pathname;
+
+const navItems = [
+  { href: "/", label: "Home" },
+  { href: "/about/", label: "About" },
+  { href: "/works/", label: "Works" },
+  { href: "/diary/", label: "Diary" },
+  { href: "/rss.xml", label: "RSS" },
+];
+
+function isActive(href: string) {
+  if (href === "/") return pathname === "/";
+  return pathname.startsWith(href);
+}
+---
+
+<header class="border-b border-border bg-bg/80 backdrop-blur sticky top-0 z-10">
+  <div class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
+    <a
+      href="/"
+      class="font-bold tracking-tight text-text no-underline hover:no-underline"
+    >
+      <span class="text-accent">T-yao-K</span>
+      <span class="text-text-muted text-sm ml-2">/ ToLpaz</span>
+    </a>
+    <nav>
+      <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {
+          navItems.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={[
+                  "no-underline hover:underline transition-colors",
+                  isActive(item.href) ? "text-accent" : "text-text-muted hover:text-text",
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>

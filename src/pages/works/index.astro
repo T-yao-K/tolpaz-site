@@ -1,0 +1,34 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import WorkCard from "../../components/WorkCard.astro";
+
+const works = (await getCollection("works", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+---
+
+<BaseLayout
+  title="Works | Toya Okabe (T-yao-K / ToLpaz)"
+  description="Toya Okabe の実績一覧"
+>
+  <div class="flex flex-col gap-8">
+    <header class="flex flex-col gap-2">
+      <p class="text-text-muted text-sm tracking-[0.2em] uppercase">Works</p>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">実績一覧</h1>
+      <p class="text-text-muted">活動・プロジェクト・登壇・受賞などをまとめます。</p>
+    </header>
+
+    {
+      works.length === 0 ? (
+        <p class="text-text-muted">まだ実績がありません。</p>
+      ) : (
+        <div class="grid gap-5 sm:grid-cols-2">
+          {works.map((entry) => (
+            <WorkCard entry={entry} />
+          ))}
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>

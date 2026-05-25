@@ -1,0 +1,37 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  entry: CollectionEntry<"diary">;
+}
+
+const { entry } = Astro.props;
+const { title, date, summary } = entry.data;
+const href = `/diary/${entry.id}/`;
+
+const dateStr = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(date);
+---
+
+<a
+  href={href}
+  class="block py-4 border-b border-border no-underline hover:no-underline group"
+>
+  <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
+    <time
+      class="text-text-muted text-sm font-mono shrink-0 tabular-nums"
+      datetime={date.toISOString()}
+    >
+      {dateStr}
+    </time>
+    <div class="flex-1">
+      <h3 class="text-text font-semibold leading-snug group-hover:text-accent transition-colors">
+        {title}
+      </h3>
+      {summary && <p class="text-text-muted text-sm mt-1 leading-relaxed">{summary}</p>}
+    </div>
+  </div>
+</a>
