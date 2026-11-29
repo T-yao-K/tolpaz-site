@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* 名刺（日輪とすやり霞、朱・墨・生成り、Zen Antique）と地続きの見た目。
+   色は役割を固定する。朱は日輪と額と「いまここ」だけ、灯は光るものだけに使う。 */
+@theme {
+  --color-sumi: #13100d;
+  --color-sumi-2: #1a1511;
+  --color-kinari: #ede3cf;
+  --color-shiracha: #b8ab91;
+  --color-susutake: #7a6a52;
+  --color-susutake-2: #43392e;
+  --color-paper: #fbf8f1;
+  --color-shu: #d9412b;
+  --color-shu-text: #e8553a;
+  --color-shu-deep: #b5341f;
+  --color-tomoshibi: #e3b25e;
+
+  --font-display: "Zen Antique", "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-body: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-latin: "Bodoni Moda", "Bodoni 72", "Didot", serif;
+}
+
+/* 地は墨が基本（名刺の裏、QR のある面）。SiteLayout の ground="paper" で名刺の表の白地に替わる */
+:root {
+  color-scheme: dark;
+  --ground: var(--color-sumi);
+  --ground-2: var(--color-sumi-2);
+  --ink: var(--color-kinari);
+  --note: var(--color-shiracha);
+  --rule: var(--color-susutake);
+  --rule-2: var(--color-susutake-2);
+  --accent-text: var(--color-shu-text);
+  --solid-bg: var(--color-kinari);
+  --solid-ink: var(--color-sumi);
+  --solid-hover: var(--color-tomoshibi);
+
+  --ease-out: cubic-bezier(0.19, 1, 0.22, 1);
+  --t-press: 100ms;
+  --t-hover: 200ms;
+  --gl: max(20px, env(safe-area-inset-left, 0px));
+  --gr: max(20px, env(safe-area-inset-right, 0px));
+}
+:root[data-ground="paper"] {
+  color-scheme: light;
+  --ground: var(--color-paper);
+  --ground-2: #f3ede0;
+  --ink: var(--color-sumi);
+  --note: var(--color-susutake);
+  --rule: var(--color-shiracha);
+  --rule-2: #dcd3bf;
+  --accent-text: var(--color-shu-deep);
+  --solid-bg: var(--color-sumi);
+  --solid-ink: var(--color-paper);
+  --solid-hover: var(--color-susutake-2);
+}
+
+html {
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.9;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--color-tomoshibi);
+  outline-offset: 3px;
+}
+.num {
+  font-family: var(--font-latin);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 24px;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--t-hover) var(--ease-out),
+    border-color var(--t-hover) var(--ease-out),
+    color var(--t-hover) var(--ease-out),
+    transform var(--t-press) ease-out;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn .arr {
+  font-family: var(--font-latin);
+}
+.btn-solid {
+  background: var(--solid-bg);
+  color: var(--solid-ink);
+}
+.btn-solid:hover {
+  background: var(--solid-hover);
+}
+.btn-line {
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.btn-line:hover {
+  border-color: var(--ink);
+  background: var(--ground-2);
+}

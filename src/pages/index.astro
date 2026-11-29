@@ -1,72 +1,578 @@
 ---
-import { getCollection } from "astro:content";
-import BaseLayout from "../layouts/BaseLayout.astro";
-import HeroVisual from "../components/HeroVisual.astro";
-import WorkCard from "../components/WorkCard.astro";
-import DiaryItem from "../components/DiaryItem.astro";
+import { Image } from "astro:assets";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Hinowa from "../components/Hinowa.astro";
+import puppetArt from "../assets/make-with-puppet.jpg";
+import { profile, contacts, puppet, works } from "../data/entrance";
 
-const works = (await getCollection("works", ({ data }) => !data.draft))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 3);
-
-const diary = (await getCollection("diary", ({ data }) => !data.draft))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0, 5);
+const corners = ["tl", "tr", "bl", "br"];
 ---
 
-<BaseLayout title="Toya Okabe (T-yao-K / ToLpaz)">
-  <div class="flex flex-col gap-16">
-    <HeroVisual />
-
-    <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-bold tracking-tight">About</h2>
-      <p class="text-text leading-relaxed">
-        山口大学大学院M2。山口VRサークル <strong class="text-accent">FUGU</strong> 代表、
-        <strong class="text-accent">Iwaken Lab.</strong> メンバー、
-        <strong class="text-accent">MyDearest</strong> インターン。
-      </p>
-      <p class="text-text-muted leading-relaxed">
-        VR / XR / Unity / Web Frontend を主軸に、地域とテクノロジーを横断して活動しています。
-      </p>
-      <p>
-        <a href="/about/" class="text-sm">詳細プロフィールへ →</a>
-      </p>
-    </section>
-
-    <section class="flex flex-col gap-5">
-      <div class="flex items-baseline justify-between">
-        <h2 class="text-2xl font-bold tracking-tight">Latest Works</h2>
-        <a href="/works/" class="text-sm">すべて見る →</a>
+<SiteLayout
+  title={`${profile.name}｜${profile.title}`}
+  description={`${profile.name}（${profile.realName}）のサイト。${profile.title}。${profile.lead}`}
+>
+  <main>
+    <section class="gate" id="top">
+      <div class="gate-card">
+        {
+          corners.map((c) => (
+            <svg class={`corner c-${c}`} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M1 23V1h22" />
+              <rect x="4.6" y="4.6" width="4.6" height="4.6" transform="rotate(45 6.9 6.9)" />
+            </svg>
+          ))
+        }
+        <div class="gate-art">
+          <Hinowa sizes="(min-width: 900px) 290px, 136px" />
+        </div>
+        <div class="gate-who">
+          <h1 class="gate-name">{profile.name}</h1>
+          <p class="gate-title">{profile.title}</p>
+          <p class="gate-lead">{profile.lead}</p>
+          <nav class="gate-go" aria-label="行き先">
+            <a class="btn btn-solid go-main" href="#make-with-puppet">
+              <span class="go-text">
+                <span class="go-eyebrow">{puppet.eyebrow}</span>
+                <span class="go-name">{puppet.name}</span>
+              </span>
+              <span class="arr" aria-hidden="true">↓</span>
+            </a>
+            <a class="btn btn-line" href="#works">これまで</a>
+            <a class="btn btn-line" href="#contact">連絡先</a>
+          </nav>
+        </div>
       </div>
-      {
-        works.length === 0 ? (
-          <p class="text-text-muted">まだ実績がありません。</p>
-        ) : (
-          <div class="grid gap-5 sm:grid-cols-2">
-            {works.map((entry) => (
-              <WorkCard entry={entry} />
-            ))}
-          </div>
-        )
-      }
     </section>
 
-    <section class="flex flex-col gap-3">
-      <div class="flex items-baseline justify-between">
-        <h2 class="text-2xl font-bold tracking-tight">Latest Diary</h2>
-        <a href="/diary/" class="text-sm">すべて見る →</a>
-      </div>
-      {
-        diary.length === 0 ? (
-          <p class="text-text-muted">まだ日報がありません。</p>
-        ) : (
-          <div class="border-t border-border">
-            {diary.map((entry) => (
-              <DiaryItem entry={entry} />
-            ))}
+    <section class="sec" id="make-with-puppet" aria-labelledby="puppet-title">
+      <header class="sec-head">
+        <p class="sec-eyebrow">{puppet.eyebrow}</p>
+        <h2 class="sec-title latin" id="puppet-title">{puppet.name}</h2>
+      </header>
+      <div class="puppet">
+        <figure class="puppet-art">
+          <Image
+            src={puppetArt}
+            alt="Make with Puppet のコンセプトアート。両手の指から伸びた糸で、粘土の人形を操っている"
+            widths={[480, 800, 1200, 1600]}
+            sizes="(min-width: 900px) 500px, calc(100vw - 40px)"
+            loading="lazy"
+          />
+        </figure>
+        <div class="puppet-body">
+          <p class="puppet-lead">{puppet.lead}</p>
+          <p>{puppet.text}</p>
+          <dl class="facts">
+            {
+              puppet.facts.map((f) => (
+                <div>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value.map((v) => <span class:list={{ tight: v.endsWith("、") }}>{v}</span>)}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <div class="links">
+            {
+              puppet.links.map((l, i) => (
+                <a class:list={["btn", i === 0 ? "btn-solid" : "btn-line"]} href={l.url} rel="noopener">
+                  {l.label}
+                  <span class="site">{l.site}</span>
+                  <span class="arr" aria-hidden="true">↗</span>
+                </a>
+              ))
+            }
           </div>
-        )
-      }
+        </div>
+      </div>
     </section>
-  </div>
-</BaseLayout>
+
+    <section class="sec" id="works" aria-labelledby="works-title">
+      <header class="sec-head">
+        <h2 class="sec-title" id="works-title">これまで</h2>
+      </header>
+      <ol class="trail">
+        {
+          works.map((w) => (
+            <li>
+              <p class="trail-when num">{w.period}</p>
+              <div class="trail-what">
+                <h3>{w.name}</h3>
+                <p class="trail-kind">{w.kind}</p>
+                <p>{w.text}</p>
+                {w.link && (
+                  <a class="trail-link" href={w.link.url} rel="noopener">
+                    <span class="trail-link-label">{w.link.label}</span>
+                    <span class="arr" aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="sec" id="contact" aria-labelledby="contact-title">
+      <header class="sec-head">
+        <h2 class="sec-title" id="contact-title">連絡先</h2>
+      </header>
+      <ul class="contact">
+        {
+          contacts.map((c) => (
+            <li>
+              <a href={c.url} rel="noopener me">
+                <span class="contact-label">{c.label}</span>
+                <span class="contact-value">{c.value}</span>
+                <span class="arr" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p class="colophon-name">
+      <span class="colophon-logo">{profile.name}</span>
+      <span class="colophon-real">{profile.realName}</span>
+    </p>
+    <a class="colophon-top" href="#top">入口へ戻る <span class="arr" aria-hidden="true">↑</span></a>
+  </footer>
+</SiteLayout>
+
+<style>
+  /* ---------- 入口：スマホの最初の画面に、アイコン・名前・肩書・一行・行き先を収める ---------- */
+  .gate {
+    min-height: 100svh;
+    display: grid;
+    padding: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 10px
+      max(10px, env(safe-area-inset-left, 0px));
+  }
+  .gate-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 30px 22px 28px;
+    border: 1px solid var(--color-shu);
+    text-align: center;
+  }
+  /* 額の内側の細い罫 */
+  .gate-card::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--rule-2);
+    pointer-events: none;
+  }
+  .corner {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    pointer-events: none;
+  }
+  .corner path {
+    fill: none;
+    stroke: var(--color-shu);
+    stroke-width: 1.6;
+  }
+  .corner rect {
+    fill: var(--color-shu);
+  }
+  .c-tl { top: 9px; left: 9px; }
+  .c-tr { top: 9px; right: 9px; transform: scaleX(-1); }
+  .c-bl { bottom: 9px; left: 9px; transform: scaleY(-1); }
+  .c-br { bottom: 9px; right: 9px; transform: scale(-1, -1); }
+
+  .gate-art {
+    width: clamp(132px, min(44vw, 25svh), 200px);
+  }
+  .gate-who {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .gate-name {
+    font-family: var(--font-display);
+    font-size: clamp(52px, 16vw, 68px);
+    line-height: 1.1;
+    letter-spacing: 0.03em;
+  }
+  .gate-title {
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-size: 15px;
+    line-height: 1.6;
+    letter-spacing: 0.06em;
+    color: var(--accent-text);
+  }
+  .gate-lead {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule-2);
+    font-size: 16px;
+    line-height: 1.7;
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+  .gate-go {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    margin-top: 20px;
+  }
+  .go-main {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    min-height: 64px;
+    padding: 10px 20px;
+    text-align: left;
+  }
+  .go-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .go-eyebrow {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+  .go-name {
+    font-family: var(--font-latin);
+    font-weight: 600;
+    font-size: clamp(18px, 5.4vw, 21px);
+    white-space: nowrap;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+  }
+  .go-main .arr {
+    font-size: 20px;
+  }
+
+  /* ---------- 章 ---------- */
+  .sec {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding: 72px var(--gr) 0 var(--gl);
+  }
+  .sec-head {
+    padding-bottom: 14px;
+    margin-bottom: 28px;
+    border-bottom: 3px double var(--rule);
+  }
+  .sec-eyebrow {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--note);
+  }
+  .sec-title {
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    font-feature-settings: "palt" 1;
+  }
+  .sec-title.latin {
+    font-family: var(--font-latin);
+    font-weight: 500;
+    font-size: 34px;
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- Make with Puppet ---------- */
+  .puppet {
+    display: grid;
+    gap: 24px;
+  }
+  .puppet-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .puppet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .puppet-body > p,
+  .trail p {
+    text-wrap: pretty;
+  }
+  .puppet-lead {
+    font-family: var(--font-display);
+    font-size: 20px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    font-feature-settings: "palt" 1;
+    word-break: auto-phrase;
+  }
+  .facts {
+    border-top: 1px solid var(--rule-2);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .facts > div {
+    display: grid;
+    grid-template-columns: 3.5em minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--rule-2);
+  }
+  .facts dt {
+    color: var(--note);
+    letter-spacing: 0.2em;
+  }
+  /* 名前や番号の途中で折り返さない。切れ目は span の境目だけ。読点で終わるものは次と詰める */
+  .facts dd span {
+    display: inline-block;
+    white-space: nowrap;
+    margin-right: 0.9em;
+  }
+  .facts dd span.tight {
+    margin-right: 0;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .links .btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .links .site {
+    font-family: var(--font-latin);
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+  }
+
+  /* ---------- これまで ---------- */
+  .sec-head:has(+ .trail),
+  .sec-head:has(+ .contact) {
+    margin-bottom: 0;
+  }
+  .trail > li {
+    display: grid;
+    gap: 4px;
+    padding-block: 20px;
+    border-bottom: 1px solid var(--rule-2);
+  }
+  .trail-when {
+    font-size: 15px;
+    color: var(--note);
+  }
+  .trail h3 {
+    font-family: var(--font-display);
+    font-size: 21px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+  .trail-kind {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--note);
+    word-break: auto-phrase;
+  }
+  .trail-kind + p {
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .trail-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+  }
+  .trail-link-label {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--rule);
+  }
+  .trail-link:hover .trail-link-label {
+    text-decoration-color: var(--ink);
+  }
+  .trail-link .arr,
+  .contact .arr,
+  .colophon .arr {
+    font-family: var(--font-latin);
+  }
+
+  /* ---------- 連絡先 ---------- */
+  .contact a {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    min-height: 64px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--rule-2);
+    text-decoration: none;
+    transition: background-color var(--t-hover) var(--ease-out);
+  }
+  .contact a:hover {
+    background: var(--ground-2);
+  }
+  .contact-label {
+    font-family: var(--font-latin);
+    font-style: italic;
+    font-size: 17px;
+    letter-spacing: 0.06em;
+    color: var(--note);
+  }
+  .contact-value {
+    font-family: var(--font-latin);
+    font-size: 21px;
+    letter-spacing: 0.03em;
+  }
+
+  /* ---------- 奥付 ---------- */
+  .colophon {
+    max-width: 1080px;
+    margin: 88px auto 0;
+    padding: 20px var(--gr) max(28px, env(safe-area-inset-bottom, 0px)) var(--gl);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+  .colophon-name {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .colophon-logo {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 0.03em;
+  }
+  .colophon-real {
+    font-family: var(--font-latin);
+    font-style: italic;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    color: var(--note);
+  }
+  .colophon-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    color: var(--note);
+  }
+  .colophon-top:hover {
+    color: var(--ink);
+  }
+
+  /* ---------- 背の低い画面（小さいスマホで、アドレスバーが出ているとき）でも行き先まで収める ---------- */
+  @media (max-width: 899px) and (max-height: 620px) {
+    .gate-card {
+      gap: 10px;
+      padding: 22px 20px 20px;
+    }
+    .gate-art { width: clamp(108px, 22svh, 140px); }
+    .gate-name { font-size: 48px; }
+    .gate-title { margin-top: 2px; font-size: 14px; }
+    .gate-lead {
+      margin-top: 10px;
+      padding-top: 10px;
+      font-size: 15px;
+    }
+    .gate-go { margin-top: 14px; }
+    .go-main { min-height: 58px; }
+  }
+
+  /* ---------- パソコンの幅：名刺の表と同じく、左にアイコン、右に名前 ---------- */
+  @media (min-width: 900px) {
+    .gate {
+      place-items: center;
+      padding: 40px;
+    }
+    .gate-card {
+      flex-direction: row;
+      justify-content: center;
+      gap: 72px;
+      width: min(100%, 1120px);
+      min-height: min(620px, calc(100svh - 80px));
+      padding: 64px 72px;
+      text-align: left;
+    }
+    .gate-card::before { inset: 6px; }
+    .corner { width: 30px; height: 30px; }
+    .c-tl { top: 14px; left: 14px; }
+    .c-tr { top: 14px; right: 14px; }
+    .c-bl { bottom: 14px; left: 14px; }
+    .c-br { bottom: 14px; right: 14px; }
+    .gate-art {
+      flex: none;
+      width: 370px;
+    }
+    .gate-who {
+      align-items: flex-start;
+      width: auto;
+      max-width: 520px;
+    }
+    .gate-name {
+      font-size: 112px;
+      line-height: 1;
+    }
+    .gate-title {
+      margin-top: 14px;
+      font-size: 22px;
+    }
+    .gate-lead {
+      align-self: stretch;
+      margin-top: 22px;
+      padding-top: 22px;
+      font-size: 18px;
+    }
+    .gate-go {
+      max-width: none;
+      margin-top: 28px;
+    }
+    .go-eyebrow { font-size: 14px; }
+    .go-name { font-size: 24px; }
+
+    .sec { padding-top: 112px; }
+    .sec-head { margin-bottom: 40px; }
+    .sec-title { font-size: 38px; }
+    .sec-title.latin { font-size: 44px; }
+    .puppet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+      align-items: start;
+    }
+    .puppet-lead { font-size: 24px; }
+    .puppet-body > p:not(.puppet-lead),
+    .trail-kind + p { font-size: 17px; }
+    .facts { font-size: 16px; }
+    .trail-kind { font-size: 15px; }
+    .trail-when { font-size: 17px; }
+    .trail > li {
+      grid-template-columns: 11em minmax(0, 1fr);
+      gap: 24px;
+      padding-block: 28px;
+    }
+    .trail-when { padding-top: 5px; }
+    .trail h3 { font-size: 24px; }
+    .colophon { margin-top: 120px; }
+  }
+</style>
