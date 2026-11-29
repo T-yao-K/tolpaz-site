@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  site: 'https://tolpaz-site.pages.dev',
+  site: 'https://tolpaz.com',
   output: 'static',
   integrations: [sitemap()],
   vite: {
