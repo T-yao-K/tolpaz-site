@@ -3,7 +3,7 @@
 Toya Okabe (T-yao-K / ToLpaz) の個人サイト。
 ポートフォリオ（実績 / works）と日報（diary）を蓄積する場所。
 
-公開URL: <https://tolpaz-site.pages.dev/>
+公開URL: <https://tolpaz.com/>（旧 <https://tolpaz-site.pages.dev/> も同じサイトが出る）
 
 ## いまの状態（2026-11-29）
 
