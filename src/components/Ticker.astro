@@ -1,0 +1,36 @@
+---
+// 號外：矢絣の下を流れる帯。動きを減らす設定では流さず、最初の一つだけを止めて出す。
+// 流すときは、帯の幅より長くなるように同じ並びを繰り返し、半分の長さだけ送ってつなぐ。
+import { ticker } from "../data/entrance";
+
+const REPEAT = 6;
+const half = Array.from({ length: REPEAT }, () => ticker).flat();
+const items = [...half, ...half];
+// 流さないときは折り返すので、「整備中」の前でだけ折れるようにする（トップの一文と同じ）
+const parts = (t: string) => {
+  const cut = t.indexOf("整備中");
+  return cut > 0 ? [t.slice(0, cut), t.slice(cut)] : [t];
+};
+---
+
+<section class="ticker" aria-label="號外">
+  <div class="wrap ticker-inner">
+    <p class="ticker-label">號外</p>
+    <div class="ticker-view">
+      <ul class="ticker-track" style={`--ticker-dur: ${half.length * 9}s`}>
+        {
+          items.map((t, i) => (
+            <>
+              <li class:list={{ dup: i >= ticker.length }} aria-hidden={i >= ticker.length ? "true" : undefined}>
+                {parts(t).map((p, k) => (k ? <><wbr />{p}</> : p))}
+              </li>
+              <li class:list={["sep", { dup: i >= ticker.length - 1 }]} aria-hidden="true">
+                ◆
+              </li>
+            </>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

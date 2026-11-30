@@ -1,0 +1,685 @@
+/* トップページ（ポートフォリオの整備中）の見た目。試作C第二版（vault の site/prototype/tolpaz-c-v2.html）から移した。
+   色・書体・時間とカーブの値は試作と同じ。色の正は site.css の @theme。
+   動かすのは transform と opacity だけ。流れ続ける動きは「動きを減らす」（端末の設定とページ下のボタン）で止める。 */
+
+:root {
+  --roiro: var(--color-sumi);
+  --roiro-2: var(--color-sumi-2);
+  --roiro-3: #231c16;
+  --susutake: var(--color-susutake);
+  --susutake-2: var(--color-susutake-2);
+  --kinari: var(--color-kinari);
+  --shiracha: var(--color-shiracha);
+  --ginshu: var(--color-shu);
+  --ginshu-text: var(--color-shu-text);
+  --yamabukicha: var(--color-tomoshibi);
+  --sekki: #917347; /* 今の節気の色（script で替わる） */
+  --f-display: var(--font-display);
+  --f-body: var(--font-body);
+  --f-latin: var(--font-latin);
+  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-rise: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .89 0 0 0 0 .81 .07 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  text-autospace: normal;
+}
+.wrap {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-left: var(--gl);
+  padding-right: var(--gr);
+}
+.skip {
+  position: absolute;
+  left: var(--gl);
+  top: 8px;
+  z-index: 50;
+  padding: 8px 16px;
+  background: var(--kinari);
+  color: var(--roiro);
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+
+/* ---------- 暦 ---------- */
+.masthead {
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+}
+.mast-strip {
+  min-height: 32px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--susutake-2);
+}
+.almanac {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.8;
+  letter-spacing: 0.08em;
+  color: var(--shiracha);
+}
+.almanac .kan {
+  font-family: var(--f-display);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  color: var(--kinari);
+}
+.sekki {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.chip {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--susutake);
+  background: var(--sekki);
+}
+
+/* ---------- ポスター ---------- */
+.hero {
+  padding-top: 16px;
+}
+.poster {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 3px double var(--susutake);
+  padding: 22px 16px 50px;
+}
+.lattice {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 42% 42%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(ellipse 60% 70% at 42% 42%, #000 30%, transparent 78%);
+}
+.lattice canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 組子を流れる光。一本ずつ transform で送り、opacity で灯して消す */
+.spark {
+  position: absolute;
+  left: 0;
+  top: -2.5px;
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(227 178 94 / 0.16);
+  transform-origin: 0 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.spark::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 1.85px;
+  height: 1.3px;
+  border-radius: 1px;
+  background: rgb(227 178 94 / 0.95);
+}
+.corner {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+}
+.corner path {
+  fill: none;
+  stroke: var(--susutake);
+  stroke-width: 1;
+}
+.corner .gild {
+  stroke: var(--yamabukicha);
+  stroke-opacity: 0.6;
+}
+.c-tl { top: 10px; left: 10px; }
+.c-tr { top: 10px; right: 10px; transform: scaleX(-1); }
+.c-bl { bottom: 10px; left: 10px; transform: scaleY(-1); }
+.c-br { bottom: 10px; right: 10px; transform: scale(-1, -1); }
+
+.poster-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- 和時計 ---------- */
+.dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(62vw, 290px);
+}
+/* スマホでは章の文字を出さないので、文字のための左右と上下の余白を切り落とす */
+.dial svg {
+  display: block;
+  width: 126.06%;
+  max-width: none;
+  height: auto;
+  margin: -4.24% -13.03% -7.27%;
+  overflow: visible;
+}
+.dial-cap {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--shiracha);
+  text-align: center;
+}
+.dial-cap b {
+  font-family: var(--f-display);
+  font-weight: 400;
+  color: var(--yamabukicha);
+  font-size: 15px;
+}
+.dial-cap .ura-link {
+  display: block;
+  margin-top: 4px;
+  color: var(--ginshu-text);
+}
+
+.ln { fill: none; stroke: var(--susutake); stroke-width: 1; }
+.ln-2 { fill: none; stroke: var(--susutake-2); stroke-width: 1; }
+.tick { stroke: var(--susutake); stroke-width: 1; }
+.tick.major { stroke: var(--shiracha); stroke-width: 1.6; }
+.eto text {
+  font-family: var(--f-display);
+  font-size: 25px;
+  fill: var(--shiracha);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.eto text.now { fill: var(--yamabukicha); }
+.brass { fill: none; stroke: var(--yamabukicha); stroke-opacity: 0.5; stroke-width: 1; }
+.brass-run {
+  fill: none;
+  stroke: var(--yamabukicha);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 34 1311;
+  opacity: 0;
+}
+.sun { fill: var(--ginshu); }
+.ink { fill: var(--roiro); }
+.ink-line { fill: none; stroke: var(--roiro); stroke-width: 2.4; }
+.lamp { fill: var(--yamabukicha); }
+.avatar .mount { fill: var(--susutake); }
+.hand,
+.ptr,
+.ring,
+.brass-run {
+  transform-box: view-box;
+  transform-origin: 320px 320px;
+}
+.hand line { stroke: var(--yamabukicha); stroke-width: 1.6; }
+.hand path { fill: var(--yamabukicha); }
+.ptr { transition: transform 800ms var(--ease-out); }
+.ptr path { fill: var(--ginshu); }
+.ship-path { transform: translate(408px, 286px); }
+.par-ring { transform: translate(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -3px)); }
+.par-ship { transform: translate(calc(var(--px, 0) * 9px), calc(var(--py, 0) * 5px)); }
+.par-kasumi { transform: translate(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 6px)); }
+.ch-mark { cursor: pointer; }
+.ch-mark .ch-dot {
+  fill: var(--roiro);
+  stroke: var(--shiracha);
+  stroke-width: 1.5;
+  transition: fill var(--t-hover) var(--ease-out);
+}
+.ch-mark .ch-label {
+  display: none;
+  font-family: var(--f-display);
+  font-size: 21px;
+  fill: var(--shiracha);
+  dominant-baseline: central;
+  letter-spacing: 2px;
+  transition: fill var(--t-hover) var(--ease-out);
+}
+.ch-mark:hover .ch-label,
+.ch-mark:focus-visible .ch-label { fill: var(--kinari); }
+.ch-mark:hover .ch-dot,
+.ch-mark:focus-visible .ch-dot { fill: var(--yamabukicha); stroke: var(--yamabukicha); }
+.ch-mark[aria-current="true"] .ch-label { fill: var(--ginshu-text); }
+.ch-mark[aria-current="true"] .ch-dot { fill: var(--ginshu); stroke: var(--ginshu); }
+
+/* ---------- 名前・一行・整備中の一文・行き先 ---------- */
+.entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+.hero-name {
+  font-family: var(--f-latin);
+  font-weight: 500;
+  font-size: clamp(54px, 16vw, 72px);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  transform: translate(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -4px));
+}
+.entry-lead {
+  align-self: stretch;
+  padding-top: 12px;
+  border-top: 1px solid var(--susutake-2);
+  font-size: 16px;
+  line-height: 1.8;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px clamp(12px, 4vw, 16px);
+  border: 1px solid var(--yamabukicha);
+  color: var(--yamabukicha);
+  font-family: var(--f-display);
+  font-size: clamp(15px, 4.6vw, 17px);
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.notice::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--yamabukicha);
+  transform: rotate(45deg);
+}
+.entry-go {
+  display: grid;
+  gap: 8px;
+  align-self: stretch;
+  width: 100%;
+  max-width: 420px;
+  margin: 4px auto 0;
+}
+.go {
+  justify-content: flex-start;
+  gap: 14px;
+  white-space: nowrap;
+}
+.go-site {
+  font-family: var(--f-latin);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+}
+.go-id {
+  font-family: var(--f-latin);
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+.go .arr {
+  margin-left: auto;
+  transition: transform var(--t-hover) var(--ease-out);
+}
+.go:hover .arr,
+.go:focus-visible .arr {
+  transform: translate(2px, -2px);
+}
+.btn-solid.go {
+  min-height: 58px;
+}
+
+/* ---------- 矢絣と號外 ---------- */
+.yagasuri {
+  height: 16px;
+  opacity: 0.7;
+  background-size: 24px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Cpath d='M0 0L6 5L12 0V8L6 13L0 8Z' fill='%23D9412B' fill-opacity='.55'/%3E%3Cpath d='M12 8L18 13L24 8V16L18 21L12 16Z' fill='%23D9412B' fill-opacity='.55'/%3E%3Cpath d='M12 -8L18 -3L24 -8V0L18 5L12 0Z' fill='%23D9412B' fill-opacity='.55'/%3E%3C/svg%3E");
+}
+.hero + .yagasuri {
+  margin-top: 40px;
+}
+.ticker {
+  border-bottom: 1px solid var(--susutake-2);
+  background: var(--roiro-2);
+}
+.ticker-inner {
+  display: flex;
+  align-items: stretch;
+}
+.ticker-label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-right: 4px;
+  padding-right: 16px;
+  border-right: 1px solid var(--susutake-2);
+  font-family: var(--f-display);
+  font-size: 17px;
+  letter-spacing: 0.2em;
+  color: var(--ginshu-text);
+}
+.ticker-view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+/* 流さないときは折り返して全文を読めるようにする */
+.ticker-track {
+  display: flex;
+}
+.ticker-track li {
+  padding: 12px 16px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  color: var(--yamabukicha);
+}
+.ticker-track .sep {
+  padding-inline: 0;
+  color: var(--susutake);
+}
+.ticker-track .dup {
+  display: none;
+}
+
+/* ---------- 目次（これから載せる章） ---------- */
+.yokoku {
+  padding-top: 56px;
+}
+.col-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.24em;
+}
+.col-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--susutake-2);
+}
+.toc li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--susutake-2);
+}
+.toc .ch-no {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 3px double var(--susutake);
+  font-family: var(--f-display);
+  font-size: 19px;
+  line-height: 1;
+  transition: border-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out);
+}
+.toc li.is-on .ch-no {
+  border-color: var(--ginshu);
+  color: var(--ginshu-text);
+}
+.toc-title {
+  font-family: var(--f-display);
+  font-size: 19px;
+  letter-spacing: 0.1em;
+}
+.toc-dots {
+  flex: 1 1 24px;
+  min-width: 16px;
+  border-bottom: 2px dotted var(--susutake-2);
+}
+
+/* 準備中の印（試作の「草案」と同じ、破線の枠） */
+.state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 10px;
+  border: 1px dashed var(--susutake);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  line-height: 1.8;
+  color: var(--shiracha);
+}
+.state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--shiracha);
+  transform: rotate(45deg);
+}
+
+/* ---------- 裏の頁（丑の刻だけ開く） ---------- */
+.ura {
+  padding-top: 56px;
+}
+.ura-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  border: 1px dashed var(--ginshu);
+  text-align: center;
+}
+.ura-title {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: 0.1em;
+}
+
+/* ---------- 奥付 ---------- */
+.colophon {
+  margin-top: 72px;
+}
+.col-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 28px max(28px, env(safe-area-inset-bottom, 0px));
+}
+.foot-logo {
+  font: italic 500 clamp(72px, 17vw, 220px) / 0.9 var(--f-latin);
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--susutake);
+  user-select: none;
+}
+.foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--susutake-2);
+}
+.small-btn {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--susutake-2);
+  color: var(--shiracha);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out);
+}
+.small-btn:hover:not(:disabled) {
+  color: var(--kinari);
+  border-color: var(--susutake);
+}
+.small-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.small-btn[aria-pressed="true"] {
+  color: var(--yamabukicha);
+  border-color: var(--yamabukicha);
+}
+.foot-name {
+  font-family: var(--f-latin);
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: var(--shiracha);
+}
+
+/* ---------- パソコンの幅：左に和時計、右に名前 ---------- */
+@media (min-width: 901px) {
+  .hero {
+    padding-top: 28px;
+  }
+  .poster {
+    padding: 48px 56px 44px;
+  }
+  .corner {
+    width: 52px;
+    height: 52px;
+  }
+  .poster-art {
+    flex-direction: row;
+    justify-content: center;
+    gap: clamp(24px, 4vw, 56px);
+  }
+  .dial {
+    flex: 0 1 560px;
+    width: auto;
+    min-width: 0;
+  }
+  .dial svg {
+    width: 100%;
+    margin: 0;
+  }
+  .dial-cap {
+    font-size: 14px;
+  }
+  .dial-cap b {
+    font-size: 16px;
+  }
+  .ch-mark .ch-label {
+    display: inline;
+  }
+  .entry {
+    flex: 1 1 360px;
+    max-width: 480px;
+    align-items: flex-start;
+    gap: 16px;
+    text-align: left;
+  }
+  .hero-name {
+    font-size: clamp(64px, 7.5vw, 104px);
+  }
+  .entry-lead {
+    padding-top: 18px;
+    font-size: 18px;
+  }
+  .notice {
+    font-size: 18px;
+  }
+  .entry-go {
+    margin: 8px 0 0;
+  }
+  .hero + .yagasuri {
+    margin-top: 48px;
+  }
+  .yokoku {
+    padding-top: 88px;
+  }
+  /* 章は横に五つ並べる */
+  .toc {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--susutake-2);
+  }
+  .toc li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px 20px 22px;
+    border-bottom: 0;
+  }
+  .toc li + li {
+    border-left: 1px solid var(--susutake-2);
+  }
+  .toc li:first-child {
+    padding-left: 0;
+  }
+  .toc .ch-no {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+  }
+  .toc-title {
+    font-size: 22px;
+  }
+  .toc-dots {
+    display: none;
+  }
+  .colophon {
+    margin-top: 120px;
+  }
+  .col-inner {
+    gap: 28px;
+    padding-block: 40px 48px;
+  }
+}
+
+/* ---------- 動き（「減らす」でないときだけ） ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .ship-path { animation: sail 38s linear infinite; }
+  :root:not([data-motion="reduce"]) .ship-bob { animation: bob 5s ease-in-out infinite alternate; }
+  :root:not([data-motion="reduce"]) .kasumi { animation: drift 14s ease-in-out infinite alternate; }
+  :root:not([data-motion="reduce"]) .brass-run { opacity: 0.9; animation: run 7s linear infinite; }
+  :root:not([data-motion="reduce"]) .ticker-view {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+  :root:not([data-motion="reduce"]) .ticker-track .dup { display: list-item; }
+  :root:not([data-motion="reduce"]) .ticker-track { width: max-content; animation: marquee var(--ticker-dur, 54s) linear infinite; }
+  :root:not([data-motion="reduce"]) .ticker-track li { white-space: nowrap; }
+  :root:not([data-motion="reduce"]) .ticker:hover .ticker-track { animation-play-state: paused; }
+
+  /* 初回だけのオープニング（約1.9秒。タップ・キー・スクロールで終わる） */
+  .intro .mast-strip { animation: fade 700ms ease-out 100ms both; }
+  .intro .corner { animation: fade 900ms ease-out 150ms both; }
+  .intro .sun { transform-box: fill-box; transform-origin: center; animation: print 700ms var(--ease-out) 150ms both; }
+  .intro .ring { animation: wind 1100ms var(--ease-out) 300ms both; }
+  .intro .avatar { animation: fade 700ms ease-out 450ms both; }
+  .intro .dial-cap,
+  .intro .marks { animation: fade 500ms ease-out 1300ms both; }
+  .intro .par-kasumi { animation: fade 800ms ease-out 700ms both; }
+  .intro .entry > * { animation: rise 500ms var(--ease-rise) calc(900ms + var(--k) * 90ms) both; }
+}
+
+@keyframes sail { from { transform: translate(-150px, 300px); } to { transform: translate(800px, 258px); } }
+@keyframes bob { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+@keyframes drift { from { transform: translateX(-10px); } to { transform: translateX(12px); } }
+@keyframes run { to { transform: rotate(360deg); } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes print { from { opacity: 0; transform: scale(0.94); } }
+@keyframes wind { from { opacity: 0; transform: rotate(-28deg); } }

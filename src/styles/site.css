@@ -37,8 +37,8 @@
   --ease-out: cubic-bezier(0.19, 1, 0.22, 1);
   --t-press: 100ms;
   --t-hover: 200ms;
-  --gl: max(20px, env(safe-area-inset-left, 0px));
-  --gr: max(20px, env(safe-area-inset-right, 0px));
+  --gl: max(16px, env(safe-area-inset-left, 0px));
+  --gr: max(16px, env(safe-area-inset-right, 0px));
 }
 :root[data-ground="paper"] {
   color-scheme: light;

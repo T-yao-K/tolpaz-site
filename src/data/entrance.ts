@@ -1,4 +1,6 @@
-// 入口（トップページ）に出す中身。文と事実はここだけを直せばよい。
+// トップページに出す中身。文と事実はここだけを直せばよい。
+// いまのトップ（ポートフォリオの整備中）が使うのは profile・notice・pending・chapters・ticker・contacts。
+// puppet と works は前の入口で使っていたもので、トップには出していない。中身を戻すときの材料として残してある。
 // 実績の事実は vault の site/実績一覧.md、Make with Puppet の文は本人の「一般向けの展示説明」から取っている。
 
 export const profile = {
@@ -7,6 +9,23 @@ export const profile = {
   title: "XRエンジニア ／ 異世界クリエイター",
   lead: "XR のゲームや VRChat のワールドをつくっています。",
 };
+
+// 最初の画面と號外に出す一文
+export const notice = "現在ポートフォリオサイト整備中です！";
+export const pending = "準備中";
+
+// これから載せる章。いまは見出しと「準備中」だけを出す。
+// 和時計の文字盤の下側に、この順で刻として並ぶ（角度は 120°から 30°ずつ）
+export const chapters = [
+  { id: "world", no: "壱", name: "異世界" },
+  { id: "works", no: "弐", name: "これまで" },
+  { id: "atelier", no: "参", name: "工房日誌" },
+  { id: "writing", no: "肆", name: "発信" },
+  { id: "contact", no: "伍", name: "ご依頼" },
+];
+
+// 號外（流れる帯）に流す文
+export const ticker = [notice];
 
 export const contacts = [
   { label: "X", value: "@T_yao_K", url: "https://x.com/T_yao_K" },

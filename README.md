@@ -5,14 +5,18 @@ Toya Okabe (T-yao-K / ToLpaz) の個人サイト。
 
 公開URL: <https://tolpaz.com/>（旧 <https://tolpaz-site.pages.dev/> も同じサイトが出る）
 
-## いまの状態（2026-11-29）
+## いまの状態（2026-12-01）
 
-トップページ（`/`）は、名刺の QR から来た人のための入口になっている。1ページで、入口 → Make with Puppet → これまで → 連絡先 の順に並ぶ。
+トップページ（`/`）は、ポートフォリオの整備中に出す形になっている。見た目は試作C第二版（vault の `site/prototype/tolpaz-c-v2.html`）。上から、暦 → ポスター（和時計と名前）→ 號外 → 目次 → 奥付 の順に並ぶ。
 
-- 文と事実は [`src/data/entrance.ts`](./src/data/entrance.ts) にまとめてある。一行の文、出す実績、リンクはここを直す
-- 見た目は名刺（日輪とすやり霞、朱・墨・生成り、Zen Antique）に合わせた。色と書体は [`src/styles/site.css`](./src/styles/site.css)、枠は [`src/layouts/SiteLayout.astro`](./src/layouts/SiteLayout.astro)
-- 地の色は墨（名刺の裏）。`src/pages/index.astro` の `<SiteLayout>` に `ground="paper"` を足すと、名刺の表と同じ白地になる
-- アイコンと Make with Puppet の絵は `src/assets/` に置き、ビルドのときに幅ごとの WebP が作られる
+- 出している中身は、名前、一行、「現在ポートフォリオサイト整備中です！」、GitHub と X へのリンク、これから載せる章の目次（全部「準備中」）、一番下の「Toya Okabe」だけ
+- 文と事実は [`src/data/entrance.ts`](./src/data/entrance.ts) にまとめてある。トップが使うのは `profile`・`notice`・`pending`・`chapters`・`ticker`・`contacts`。`puppet` と `works`（前の入口の Make with Puppet と実績5つ）は、トップには出さずに残してある
+- 部品は `src/components/`：`Dial.astro`（和時計。十二支の文字盤、日輪、飛空船の影絵、すやり霞、中心のアイコン、章の刻）、`Ticker.astro`（號外）。ページは `src/pages/index.astro`
+- 見た目は [`src/styles/portfolio.css`](./src/styles/portfolio.css)、動きは [`src/scripts/portfolio.ts`](./src/scripts/portfolio.ts)。色と書体の正は [`src/styles/site.css`](./src/styles/site.css) の `@theme`、枠は [`src/layouts/SiteLayout.astro`](./src/layouts/SiteLayout.astro)
+- 動き：オープニング（初回だけ、約2秒。タップ・キー・スクロールで終わる）、針がいまの時刻を指す和時計、組子を流れる光、飛空船、すやり霞、號外。動かすのは transform と opacity だけ。端末の「動きを減らす」設定とページ下のボタンで、流れ続ける動きを止める（號外は止まって全文が読める）
+- 隠し要素：丑の刻（午前1時〜3時）か、`#ura`・`#ushimitsu` で開いたときだけ「裏の頁」が開く。中身は準備中
+- 地の色は墨だけで組んである。`SiteLayout` の `ground="paper"`（白地）は、いまのトップでは確かめていない
+- アイコンは `src/assets/` に置き、ビルドのときに WebP が作られる
 - 雛形の about・works・diary・RSS は、サンプルの中身のままなのでビルドから外してある。`src/pages/` で名前の先頭に `_` を付けた（`_about.astro`、`_works/`、`_diary/`、`_rss.xml.ts`）。`_` を外すと元の URL に戻る。見た目は雛形のまま（`BaseLayout.astro` と `global.css`）なので、戻すときは `SiteLayout.astro` に載せ替える
 - 独自ドメインをつないだら、`astro.config.mjs` の `site` をそのドメインに替える（canonical と OGP の URL に使われる）
 
