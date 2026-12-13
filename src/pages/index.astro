@@ -98,9 +98,17 @@ const cut = notice.indexOf("整備中");
           chapters.map((c) => (
             <li id={`ch-${c.id}`} data-sec={c.id}>
               <span class="ch-no" aria-hidden="true">{c.no}</span>
-              <span class="toc-title">{c.name}</span>
+              {c.href ? (
+                <a class="toc-title toc-link" href={c.href}>{c.name}</a>
+              ) : (
+                <span class="toc-title">{c.name}</span>
+              )}
               <span class="toc-dots" aria-hidden="true" />
-              <span class="state">{pending}</span>
+              {c.href ? (
+                <span class="toc-go" aria-hidden="true">→</span>
+              ) : (
+                <span class="state">{pending}</span>
+              )}
             </li>
           ))
         }

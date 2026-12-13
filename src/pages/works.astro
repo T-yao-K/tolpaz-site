@@ -1,0 +1,156 @@
+---
+// 「これまで」（/works/）。所属と年表が主で、代表作は見出しと「準備中」だけ。
+// 事実は src/data/works.ts にあり、この頁はそれを読んで並べるだけ。
+// 年表の絞り込みは CSS だけで動く（:has とラジオボタン）。script がなくても全部読める。
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { profile, pending, chapters } from "../data/entrance";
+import { affiliations, timeline, kinds } from "../data/works";
+import "../styles/portfolio.css";
+import "../styles/works.css";
+
+const chapter = chapters.find((c) => c.id === "works")!;
+
+// "2026-12-01" → "12.01"、"2026-09" → "09"、年だけなら出さない
+const shortDate = (d: string) => d.split("-").slice(1).join(".");
+const kindIndex = (k: (typeof kinds)[number]) => kinds.indexOf(k);
+
+// 種類を選ぶと、その種類でない行と、行が一つも残らない年を隠す
+const filterCss = kinds
+  .map(
+    (_, i) =>
+      `.nenpyo:has(#kind-${i}:checked) .row:not([data-k~="${i}"]),` +
+      `.nenpyo:has(#kind-${i}:checked) .nen:not(:has(.row[data-k~="${i}"])){display:none}`,
+  )
+  .join("");
+---
+
+<SiteLayout
+  title={`${chapter.name}｜${profile.name}`}
+  description={`${profile.name}（${profile.realName}）の所属と、${timeline.at(-1)!.year}年からの活動の年表。`}
+>
+  <Fragment slot="head">
+    <script is:inline>
+      // トップの「動きを減らす」で選んだ設定を、この頁でも守る
+      (function () {
+        try {
+          if (localStorage.getItem("tolpaz-motion") === "reduce") document.documentElement.setAttribute("data-motion", "reduce");
+        } catch (e) {}
+      })();
+    </script>
+    <style is:inline set:html={filterCss}></style>
+  </Fragment>
+
+  <a class="skip" href="#main">本文へ</a>
+
+  <header class="masthead wrap">
+    <div class="mast-strip">
+      <a class="home" href="/">{profile.name}</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="w-head wrap">
+      <span class="w-no" aria-hidden="true">{chapter.no}</span>
+      <h1 class="w-title">{chapter.name}</h1>
+    </div>
+    <div class="yagasuri" aria-hidden="true"></div>
+
+    <div class="w-cols wrap">
+      <section class="shozoku" aria-labelledby="shozoku-title">
+        <h2 class="col-title" id="shozoku-title">所属</h2>
+        <ul class="aff">
+          {
+            affiliations.map((a) => (
+              <li>
+                <span class="aff-name">
+                  {a.url ? (
+                    <a href={a.url} rel="noopener">{a.name}<span class="arr" aria-hidden="true">↗</span></a>
+                  ) : (
+                    a.name
+                  )}
+                </span>
+                <span class="aff-period num">{a.period}</span>
+                <span class="aff-role">{a.role}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="nenpyo" aria-labelledby="nenpyo-title">
+        <h2 class="col-title" id="nenpyo-title">年表</h2>
+        <fieldset class="kinds">
+          <legend class="vh">種類で絞る</legend>
+          <label class="kind">
+            <input type="radio" name="kind" id="kind-all" checked />
+            <span>すべて</span>
+          </label>
+          {
+            kinds.map((k, i) => (
+              <label class="kind">
+                <input type="radio" name="kind" id={`kind-${i}`} />
+                <span>{k}</span>
+              </label>
+            ))
+          }
+        </fieldset>
+
+        {
+          timeline.map((y) => (
+            <section class="nen" aria-labelledby={`nen-${y.year}`}>
+              <h3 class="nen-year num" id={`nen-${y.year}`}>
+                {y.year}
+              </h3>
+              <ol class="rows">
+                {y.entries.map((e) => (
+                  <li class="row" data-k={e.kinds.map(kindIndex).join(" ")}>
+                    {e.date.length > 4 ? (
+                      <time class="row-date num" datetime={e.date}>
+                        {shortDate(e.date)}
+                      </time>
+                    ) : (
+                      <span class="row-date" />
+                    )}
+                    <p class="row-text">{e.text}</p>
+                    <div class="row-meta">
+                      <ul class="row-kinds" aria-label="種類">
+                        {e.kinds.map((k) => (
+                          <li>{k}</li>
+                        ))}
+                      </ul>
+                      {e.links && (
+                        <ul class="row-links">
+                          {e.links.map((l) => (
+                            <li>
+                              <a href={l.url} rel="noopener">{l.label}<span class="arr" aria-hidden="true">↗</span></a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))
+        }
+      </section>
+    </div>
+
+    <section class="daihyo wrap" aria-labelledby="daihyo-title">
+      <h2 class="col-title" id="daihyo-title">代表作</h2>
+      <p class="daihyo-state"><span class="state">{pending}</span></p>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="yagasuri" aria-hidden="true"></div>
+    <div class="wrap col-inner">
+      <p class="foot-logo" aria-hidden="true">{profile.name}</p>
+      <div class="foot-row">
+        <a class="small-btn" href="/#yokoku-title">目次へ</a>
+      </div>
+      <p class="foot-name">{profile.realName}</p>
+    </div>
+  </footer>
+</SiteLayout>

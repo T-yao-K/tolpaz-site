@@ -1,5 +1,6 @@
 // トップページに出す中身。文と事実はここだけを直せばよい。
 // いまのトップ（ポートフォリオの整備中）が使うのは profile・notice・pending・chapters・ticker・contacts。
+// 「これまで」（/works/）の事実は works.ts にある。
 // puppet と works は前の入口で使っていたもので、トップには出していない。中身を戻すときの材料として残してある。
 // 実績の事実は vault の site/実績一覧.md、Make with Puppet の文は本人の「一般向けの展示説明」から取っている。
 
@@ -14,11 +15,18 @@ export const profile = {
 export const notice = "現在ポートフォリオサイト整備中です！";
 export const pending = "準備中";
 
-// これから載せる章。いまは見出しと「準備中」だけを出す。
+// 章。href のある章は目次からその頁へ行ける。ない章は見出しと「準備中」だけを出す。
 // 和時計の文字盤の下側に、この順で刻として並ぶ（角度は 120°から 30°ずつ）
-export const chapters = [
+export interface Chapter {
+  id: string;
+  no: string;
+  name: string;
+  /** できあがった章の頁 */
+  href?: string;
+}
+export const chapters: Chapter[] = [
   { id: "world", no: "壱", name: "異世界" },
-  { id: "works", no: "弐", name: "これまで" },
+  { id: "works", no: "弐", name: "これまで", href: "/works/" },
   { id: "atelier", no: "参", name: "工房日誌" },
   { id: "writing", no: "肆", name: "発信" },
   { id: "contact", no: "伍", name: "ご依頼" },

@@ -451,6 +451,29 @@ body {
   min-width: 16px;
   border-bottom: 2px dotted var(--susutake-2);
 }
+/* できあがった章は、行のどこを押してもその頁へ行ける */
+.toc li:has(.toc-link) {
+  position: relative;
+}
+.toc-link {
+  text-decoration: none;
+}
+.toc-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.toc-go {
+  flex: none;
+  font-family: var(--f-latin);
+  font-size: 20px;
+  line-height: 1.2;
+  transition: transform var(--t-hover) var(--ease-out);
+}
+.toc li:hover .toc-go,
+.toc-link:focus-visible ~ .toc-go {
+  transform: translateX(4px);
+}
 
 /* 準備中の印（試作の「草案」と同じ、破線の枠） */
 .state {
