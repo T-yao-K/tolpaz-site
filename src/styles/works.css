@@ -368,3 +368,43 @@ a.small-btn:hover {
     animation-delay: 90ms;
   }
 }
+
+/* ---------- 読みやすさの調整（2026-12-14） ----------
+   墨の地に細い明朝を小さく、色も落として置くと、横画が地に溶けてかすむ。
+   一覧として拾い読みする頁なので、字を一回り大きく、補足の色を明るく、
+   所属の名前は看板用の書体（Zen Antique）から本文の明朝の太字にした。
+   元に戻すときは、この塊を消せばよい。 */
+.wk-readable {
+  --note-bright: color-mix(in srgb, var(--kinari) 55%, var(--shiracha));
+}
+.wk-readable .aff-name {
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.03em;
+}
+.wk-readable .aff-period,
+.wk-readable .aff-role,
+.wk-readable .row-date {
+  font-size: 15px;
+  color: var(--note-bright);
+}
+.wk-readable .row-text {
+  font-size: 16px;
+}
+.wk-readable .row-links a {
+  font-size: 14px;
+  color: var(--note-bright);
+}
+.wk-readable .row-kinds li {
+  font-size: 13px;
+  color: var(--note-bright);
+}
+@media (min-width: 901px) {
+  .wk-readable .row-text {
+    font-size: 17px;
+  }
+  .wk-readable .rows {
+    --lh: 30px;
+  }
+}
