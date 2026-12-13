@@ -1,0 +1,10 @@
+---
+// 日報の本文を包んで、中の言葉をリンクにする。[[語]] は全部、辞書の言葉はその日の最初の一回だけ。
+// Markdown を HTML にしたあとで掛けるので、辞書を直せば、日報を触らなくても次のビルドで変わる。
+import { getDiary } from "../lib/diary";
+
+const diary = await getDiary();
+const html = diary.link(await Astro.slots.render("default"));
+---
+
+<Fragment set:html={html} />

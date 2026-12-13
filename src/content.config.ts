@@ -35,9 +35,9 @@ const diary = defineCollection({
       date: z.coerce.date(),
       // 取り込みのときに AI が書いた要約。頁には出さない（2026-12-14 に本人が決めた）
       summary: z.string().optional(),
-      // 関連ページ（つながった日報を下に並べる）のための欄。頁はまだ使っていない
+      // 頁は使っていない。つながり（関連ページ）は、本文の [[語]] と辞書（src/data/diary-terms.json）で作る
       tags: z.array(z.string()).optional(),
-      // サムネに使う画像（この .md からの相対パス）。省くときは、本文の最初の画像を使う想定
+      // 札のサムネに使う画像（この .md からの相対パス）。省くと、本文の最初の画像を使う。それもなければ日付と題の札
       thumbnail: image().optional(),
       // true にすると、その日は頁にも一覧にも出ない（書きかけを置いておける）
       draft: z.boolean().default(false),

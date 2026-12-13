@@ -570,3 +570,237 @@
     animation-delay: 90ms;
   }
 }
+
+/* ==========================================================
+   つながり：本文の中の言葉、言葉の札、関連ページ、言葉の頁
+   言葉は、本文に書いた [[語]] と、辞書（src/data/diary-terms.json）の言葉。
+   ========================================================== */
+
+/* ---------- 本文の中の言葉 ---------- */
+/* [[語]] は本文のリンクと同じ実線。辞書から自動で付いた分は点線にして、本文の邪魔をしない */
+.d-body a.d-term-auto {
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+/* ---------- 言葉の札（押すと言葉の頁へ）。数字は、その言葉が出てくる日の数 ---------- */
+.d-word-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid var(--susutake-2);
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    color var(--t-hover) var(--ease-out),
+    border-color var(--t-hover) var(--ease-out);
+}
+.d-word-chip .num {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--note-bright);
+  transition: color var(--t-hover) var(--ease-out);
+}
+.d-word-chip:hover {
+  color: var(--yamabukicha);
+  border-color: var(--susutake);
+}
+.d-word-chip:hover .num {
+  color: inherit;
+}
+
+/* ---------- 関連ページ（一日の頁の下） ---------- */
+.d-rel {
+  margin-top: 56px;
+}
+.d-rel-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.6;
+  letter-spacing: 0.2em;
+}
+.d-rel-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--susutake-2);
+}
+.d-rel-group {
+  margin-top: 24px;
+}
+.d-rel-group + .d-rel-group {
+  margin-top: 36px;
+}
+.d-rel-rest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 36px;
+}
+
+/* ---------- 日報の札の並び ---------- */
+.d-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.d-card a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--susutake-2);
+  background: var(--roiro-2);
+  text-decoration: none;
+  transition:
+    color var(--t-hover) var(--ease-out),
+    border-color var(--t-hover) var(--ease-out);
+}
+.d-card a:hover {
+  color: var(--yamabukicha);
+  border-color: var(--susutake);
+}
+.d-card-thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-bottom: 1px solid var(--susutake-2);
+  background: var(--roiro-3);
+}
+.d-card-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.d-card-text {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 10px 10px;
+}
+.d-card-date {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--note-bright);
+  transition: color var(--t-hover) var(--ease-out);
+}
+.d-card a:hover .d-card-date {
+  color: inherit;
+}
+.d-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+/* 画像のない日は、日付と題の札。子持ち罫（太い線の内に細い線）で囲み、題を見出しの書体で大きく置く。
+   高さは、画像のある札と揃うように、幅の 3/4（サムネの分）に字の分を足したところから */
+.d-card.is-fuda a {
+  display: grid;
+  background: var(--roiro);
+  box-shadow:
+    inset 0 0 0 3px var(--roiro),
+    inset 0 0 0 4px var(--susutake-2);
+}
+.d-card.is-fuda a::before {
+  content: "";
+  grid-area: 1 / 1;
+  padding-top: calc(75% + 60px);
+}
+.d-card.is-fuda .d-card-text {
+  grid-area: 1 / 1;
+  gap: 6px;
+  padding: 14px 14px 16px;
+}
+.d-card.is-fuda .d-card-title {
+  -webkit-line-clamp: 5;
+  font-family: var(--f-display);
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- 言葉の頁 ---------- */
+.d-word-head {
+  max-width: 1200px;
+}
+.d-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 16px;
+  margin-top: 20px;
+}
+.d-word-count {
+  font-family: var(--f-display);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: var(--note-bright);
+}
+.d-word-count .num {
+  margin-right: 2px;
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+.d-word-list {
+  padding-top: 4px;
+}
+.d-word-list .nen-year {
+  font-size: 28px;
+}
+.d-word-list .d-cards {
+  margin-top: 16px;
+}
+
+@media (min-width: 601px) {
+  .d-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .d-cards-wide {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+}
+@media (min-width: 901px) {
+  .d-rel {
+    margin-top: 72px;
+  }
+  .d-rel-title {
+    font-size: 22px;
+  }
+  .d-word {
+    margin-top: 32px;
+  }
+  .d-word-list .nen-year {
+    font-size: 32px;
+  }
+}
+
+/* サムネは、指したときに少しだけ寄る（「動きを減らす」でないときだけ。動かすのは transform） */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .d-card-thumb img {
+    transition: transform 400ms var(--ease-out);
+  }
+  :root:not([data-motion="reduce"]) .d-card a:hover .d-card-thumb img {
+    transform: scale(1.04);
+  }
+}

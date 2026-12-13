@@ -22,10 +22,11 @@ Toya Okabe (T-yao-K / ToLpaz) の個人サイト。
 - 「これまで」の事実は [`src/data/works.ts`](./src/data/works.ts) にまとめてある（`affiliations`・`timeline`・`kinds`）。元は GitHub プロフィールの README と vault の `site/実績一覧.md`。行を足すときはここだけを直す。年表の種類の絞り込みは CSS だけで動き、script がなくても全部読める
 - 「日報」（`/diary/`）ができた（仮の見え方）。2024-12-09 〜 2026-10-03 の 265 日分と画像 155 個を vault から写してある
   - 一覧は [`src/pages/diary/index.astro`](./src/pages/diary/index.astro)。章番号「参」と「日報」、「不定期更新」。年と月でまとめた新しい順で、各行は日付と題だけ。上（パソコンでは左）の升目から年と月へ飛べる
-  - 一日の頁は [`src/pages/diary/[slug].astro`](./src/pages/diary/[slug].astro)（`/diary/YYYY-MM-DD/`）。題・日付・本文と、前の日・次の日・一覧への行き先
+  - 一日の頁は [`src/pages/diary/[slug].astro`](./src/pages/diary/[slug].astro)（`/diary/YYYY-MM-DD/`）。題・日付・本文と、前の日・次の日・一覧への行き先、その下に「関連ページ」（同じ言葉でつながる日の札）
+  - 言葉の頁は [`src/pages/diary/t/[term].astro`](./src/pages/diary/t/[term].astro)（`/diary/t/<語>/`）。その言葉が出てくる日を、新しい順に札で並べる。仕組みは下の「日報のつながり」
   - 見た目は [`src/styles/diary.css`](./src/styles/diary.css)。頁の頭と上の帯は `works.css`、矢絣と奥付は `portfolio.css` のものを使っている。本文は 17px・行間 2・一行 38 字ほど
   - 日報の中身は `src/content/diary/YYYY-MM-DD.md`、画像は `src/assets/diary/YYYY-MM-DD/`。足し方と、vault から写すスクリプトの回し方は、下の「日報 (Diary)」
-  - 要約（frontmatter の `summary`）は頁に出していない。`tags` と `thumbnail` は、あとで足す「関連ページ」のための欄で、頁はまだ使っていない
+  - 要約（frontmatter の `summary`）は頁に出していない。`thumbnail` は札のサムネに使う。`tags` は頁が使っていない（つながりは `[[語]]` と辞書で作る）
   - Markdown の設定（[`astro.config.mjs`](./astro.config.mjs)）：段落の中の改行は改行として出す（[`src/plugins/remark-breaks.mjs`](./src/plugins/remark-breaks.mjs)）。引用符や「...」を別の字に替えない（`smartypants: false`）
   - 動画 13 本と Discord の画像 2 枚は落とせず、本文から外してある。一覧は [`scripts/diary-missing.json`](./scripts/diary-missing.json)
 - 章に頁ができたら、`entrance.ts` の `chapters` のその章に `href` を足す。目次の「準備中」がその頁へのリンクに替わる
@@ -49,8 +50,9 @@ src/
 │   └── diary/    # 日報の Markdown
 ├── assets/       # ビルドで最適化する画像（日報の画像は assets/diary/YYYY-MM-DD/）
 ├── components/   # Astro コンポーネント
-├── data/         # 入口に出す文と事実
+├── data/         # 入口に出す文と事実、日報の言葉の辞書（diary-terms.json）
 ├── layouts/      # SiteLayout（今の見た目）、BaseLayout（雛形）
+├── lib/          # 日報のつながりの計算（diary.ts、diary-terms.ts）
 ├── pages/        # ルーティング（先頭が _ のものはビルドされない）
 ├── plugins/      # Markdown の出し方を変える部品
 └── styles/       # site.css（今の見た目）、global.css（雛形）
@@ -118,6 +120,22 @@ draft: false
 - 画像は `src/assets/diary/YYYY-MM-DD/` に置き、本文からは `../../assets/diary/YYYY-MM-DD/名前` で指す。ビルドのときに最適化される
 - 段落の中の改行は、そのまま改行として出る
 - ほかの日へのリンクは `[2026/12/13 題](/diary/2026-12-13/)`
+- 言葉でつなぐときは `[[語]]`。下の「日報のつながり」
+
+#### 日報のつながり
+
+同じ言葉が出てくる日どうしをつなぐ。ビルドのときに計算する（[`src/lib/diary.ts`](./src/lib/diary.ts)）。
+
+- ある日の「つながる言葉」は二つ。本文に書いた `[[語]]` と、本文と題に出てくる辞書の言葉
+- 辞書は [`src/data/diary-terms.json`](./src/data/diary-terms.json)。言葉を並べただけの配列で、足すときは一行足す。辞書の言葉は、`[[ ]]` を付けていない昔の日報でもつながる。入れるのは活動を表す固有の言葉（団体、催し、作品、道具）。どの日にも出てこない言葉は、頁ができないだけで害はない
+- 書き方の違いは同じ言葉として扱う：大文字と小文字、空白、「.」「・」（XRkaigi と XR Kaigi、Iwaken Lab と Iwaken Lab.）。略し方が違うものは、別名として [`src/data/diary-term-aliases.json`](./src/data/diary-term-aliases.json) に「辞書の言葉: [別名, …]」と書く（C4Y → Code for Yamaguchi）。`[[C4Y]]` と書いても同じ頁につながる
+- 大文字と数字だけの 4 字までの言葉（PNG、LT、MD など）は、大文字で書いたときだけ当たる。英数字の言葉は、英単語の途中には当たらない
+- 辞書にない言葉を `[[語]]` と書くと、その言葉の頁ができ、同じ `[[語]]` を書いた日どうしがつながる。昔の日報の同じ言葉も拾いたいときは、辞書に足す
+- 本文では、`[[語]]` は書いた数だけリンクになる（実線）。辞書の言葉は、その日の最初の一回だけリンクになる（点線）。見出しの中、リンクの中、コードの中には付けない
+- 「## 明日以降」の節では、辞書の言葉を探さない（何日も持ち越すやること一覧なので、入れると同じ予定が並ぶ日が全部つながる）。`[[語]]` と書けばつながる。節の名前は `src/lib/diary.ts` の `QUIET_SECTIONS`
+- 関連ページ（一日の頁の下）：その日の言葉を、出てくる日の少ない順に 3 つまで選び、言葉ごとに、日付の近い日を 4 日まで並べる。同じ日は一度しか出さず、前後の日は出さない。残りの言葉は、言葉の札だけを下に並べる。数は `src/lib/diary.ts` の `MAX_GROUPS` と `MAX_CARDS`
+- 札のサムネは、frontmatter の `thumbnail`、なければ本文の最初の画像（幅 480px・高さ 360px に切り出す）。どちらもなければ、日付と題の札になる（[`src/components/DiaryCard.astro`](./src/components/DiaryCard.astro)）
+- 言葉の頁の URL は、空白を `_` に替え、フォルダ名に使えない字を外したもの（Iwaken Lab. → `/diary/t/Iwaken_Lab/`）
 
 #### vault の日報を写す
 
