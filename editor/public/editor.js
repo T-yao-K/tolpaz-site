@@ -1,0 +1,523 @@
+// 日報のエディタの画面。サーバー（editor/server.mjs）の API だけを叩く。
+// 書きかけは、保存するまでブラウザ（localStorage）に日付ごとに控えてある。ほかの日へ移っても、閉じても、消えない。
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  date: $("date"),
+  openList: $("open-list"),
+  status: $("status"),
+  revert: $("revert"),
+  draft: $("draft"),
+  image: $("image"),
+  file: $("file"),
+  save: $("save"),
+  publish: $("publish"),
+  panes: $("panes"),
+  tabWrite: $("tab-write"),
+  tabView: $("tab-view"),
+  title: $("title"),
+  body: $("body"),
+  paneView: $("pane-view"),
+  pvDay: $("pv-day"),
+  pvTitle: $("pv-title"),
+  pvBody: $("pv-body"),
+  list: $("list"),
+  filter: $("filter"),
+  closeList: $("close-list"),
+  rows: $("rows"),
+  terms: $("terms"),
+};
+
+async function api(method, url, body, type) {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? {} : { "content-type": type || "application/json" },
+    body: body === undefined ? undefined : type ? body : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `うまくいかなかった（${res.status}）`);
+  return data;
+}
+
+// ---------- いま開いている日 ----------
+const st = {
+  date: "",
+  exists: false, // ファイルが既にあるか
+  saved: { title: "", draft: false, body: "" }, // ファイルにある中身
+  note: null, // 帯に出す一言 { text, kind }
+  busy: false,
+  fresh: false, // 開いた直後で、まだプレビューを出していない
+  push: true,
+  terms: [],
+};
+
+const pad = (n) => String(n).padStart(2, "0");
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && s >= "2000-01-01" && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+const dots = (date) => date.replaceAll("-", ".");
+const yobi = (date) => "日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()];
+
+// 本文は、頭の空行と末尾の空白を落とした形で比べる（サーバーと同じ）
+const tidy = (s) => s.replace(/\r\n?/g, "\n").replace(/^\n+/, "").replace(/\s+$/, "");
+const view = () => ({ title: el.title.value, draft: el.draft.checked, body: tidy(el.body.value) });
+const same = (a, b) => a.title === b.title && a.draft === b.draft && tidy(a.body) === tidy(b.body);
+const dirty = () => !same(view(), st.saved);
+
+// 書きかけの控え
+const KEY = "diary-editor:";
+const backup = {
+  read(date) {
+    try {
+      return JSON.parse(localStorage.getItem(KEY + date));
+    } catch {
+      return null;
+    }
+  },
+  write(date, v) {
+    try {
+      localStorage.setItem(KEY + date, JSON.stringify(v));
+    } catch {}
+  },
+  drop(date) {
+    try {
+      localStorage.removeItem(KEY + date);
+    } catch {}
+  },
+  dates() {
+    try {
+      return Object.keys(localStorage)
+        .filter((k) => k.startsWith(KEY))
+        .map((k) => k.slice(KEY.length));
+    } catch {
+      return [];
+    }
+  },
+};
+
+function say(text, kind = "") {
+  st.note = text ? { text, kind } : null;
+  refresh();
+}
+
+// 帯の表示を、今の状態に合わせる
+function refresh() {
+  const d = dirty();
+  const note = st.note ?? (d ? { text: "未保存", kind: "dirty" } : { text: "", kind: "" });
+  el.status.textContent = note.text;
+  el.status.dataset.kind = note.kind;
+  el.revert.hidden = !(d && st.exists) || st.busy;
+  el.save.toggleAttribute("data-dirty", d);
+  el.save.disabled = el.publish.disabled = el.image.disabled = st.busy;
+}
+
+// 書き換わるたびに呼ぶ
+function changed() {
+  st.note = null;
+  if (dirty()) backup.write(st.date, { title: el.title.value, draft: el.draft.checked, body: el.body.value });
+  else backup.drop(st.date);
+  refresh();
+  schedulePreview();
+}
+
+function fill(v) {
+  el.title.value = v.title;
+  el.draft.checked = v.draft;
+  el.body.value = v.body;
+}
+
+// carry は、前の日から持ってきた書きかけ（まだファイルのない日どうしを移るとき）
+async function open(date, carry = null) {
+  const e = await api("GET", `/api/entry/${date}`);
+  st.date = date;
+  st.exists = e.exists;
+  st.saved = { title: e.title, draft: e.draft, body: e.body };
+  fill(carry ?? backup.read(date) ?? st.saved);
+  el.date.value = date;
+  history.replaceState(null, "", `#${date}`);
+  document.title = `${dots(date)}｜日報を書く`;
+  el.body.scrollTop = 0;
+  el.paneView.scrollTop = 0;
+  st.fresh = true;
+  hideTerms();
+  changed();
+}
+
+async function run(job) {
+  if (st.busy) return;
+  st.busy = true;
+  refresh();
+  try {
+    await job();
+  } catch (e) {
+    st.note = { text: e.message, kind: "error" };
+  } finally {
+    st.busy = false;
+    refresh();
+  }
+}
+
+async function save() {
+  const v = view();
+  await api("PUT", `/api/entry/${st.date}`, v);
+  st.exists = true;
+  st.saved = v;
+  backup.drop(st.date);
+  st.note = { text: "保存した", kind: "" };
+}
+
+async function publish() {
+  if (el.draft.checked) throw new Error("下書きを外すと公開できる");
+  if (dirty() || !st.exists) await save();
+  const r = await api("POST", `/api/publish/${st.date}`);
+  const where = r.branch === "main" ? "" : `（${r.branch} に送った。サイトに出るのは main）`;
+  const text = r.pushed
+    ? r.committed
+      ? `公開した${where}`
+      : `送った。新しい変更はなかった${where}`
+    : r.committed
+      ? "コミットした（push は止めてある）"
+      : "新しい変更はなかった（push は止めてある）";
+  st.note = { text, kind: "" };
+}
+
+el.save.addEventListener("click", () => run(save));
+el.publish.addEventListener("click", () => run(publish));
+el.revert.addEventListener("click", () => {
+  if (!confirm("保存してある中身に戻す。今の書きかけは消える")) return;
+  fill(st.saved);
+  changed();
+});
+addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    run(save);
+  }
+});
+for (const input of [el.title, el.body]) input.addEventListener("input", changed);
+el.draft.addEventListener("change", changed);
+
+// 日付は、打っている途中にも値が変わる（日を「1」「13」と打つと二度）。少し待ってから、落ち着いた値で開く
+let dateTimer = 0;
+function followDate() {
+  clearTimeout(dateTimer);
+  const date = el.date.value;
+  if (date === st.date) return;
+  if (!isDate(date)) return void (document.activeElement === el.date || (el.date.value = st.date));
+  if (st.busy) return void (dateTimer = setTimeout(followDate, 200));
+  run(async () => {
+    // まだファイルのない日に書いたものは、移る先もまだ何もない日なら、そのまま持っていく（日付を直しただけ、の場合）
+    let carry = null;
+    if (!st.exists && dirty() && !backup.read(date) && !(await api("GET", `/api/entry/${date}`)).exists) {
+      carry = { title: el.title.value, draft: el.draft.checked, body: el.body.value };
+      backup.drop(st.date);
+    }
+    await open(date, carry);
+  });
+}
+el.date.addEventListener("change", () => {
+  clearTimeout(dateTimer);
+  dateTimer = setTimeout(followDate, 350);
+});
+el.date.addEventListener("blur", followDate);
+
+// ---------- プレビュー ----------
+let pvTimer = 0;
+let pvSeq = 0;
+function schedulePreview() {
+  el.pvDay.dateTime = st.date;
+  el.pvDay.innerHTML = `${dots(st.date)}<span class="d-yobi">${yobi(st.date)}</span>`;
+  el.pvTitle.textContent = el.title.value;
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(renderPreview, 120);
+}
+async function renderPreview() {
+  const seq = ++pvSeq;
+  try {
+    const { html } = await api("POST", "/api/preview", { body: el.body.value });
+    if (seq !== pvSeq) return;
+    patch(el.pvBody, html);
+    // 開いた直後は、書く欄の位置（続きを書けるよう末尾にいることがある）に合わせる
+    if (st.fresh) followScroll();
+    st.fresh = false;
+  } catch {
+    // 変換に失敗したら、前の表示のままにしておく
+  }
+}
+// 変わったところだけを差し替える（打つたびに画像が読み直されて、がたつかないように）
+function patch(root, html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const next = [...tpl.content.childNodes];
+  const cur = [...root.childNodes];
+  let a = 0;
+  while (a < cur.length && a < next.length && cur[a].isEqualNode(next[a])) a++;
+  let b = 0;
+  while (b < cur.length - a && b < next.length - a && cur[cur.length - 1 - b].isEqualNode(next[next.length - 1 - b])) b++;
+  for (let i = a; i < cur.length - b; i++) cur[i].remove();
+  const ref = cur[cur.length - b] ?? null;
+  for (let i = a; i < next.length - b; i++) root.insertBefore(next[i], ref);
+}
+// プレビューの中のリンクは、外へのものだけ別のタブで開く（サイトの中の頁は、エディタにはない）
+el.pvBody.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a) return;
+  e.preventDefault();
+  if (/^https?:\/\//.test(a.getAttribute("href"))) window.open(a.href, "_blank", "noopener");
+});
+// 書く欄を送ったら、見る欄も同じ割合のところへ送る
+function followScroll() {
+  const max = el.body.scrollHeight - el.body.clientHeight;
+  if (max > 0) el.paneView.scrollTop = (el.body.scrollTop / max) * (el.paneView.scrollHeight - el.paneView.clientHeight);
+}
+el.body.addEventListener("scroll", () => {
+  followScroll();
+  placeTerms();
+});
+
+// スマホの幅のタブ
+function showTab(name) {
+  el.panes.dataset.tab = name;
+  el.tabWrite.setAttribute("aria-selected", String(name === "write"));
+  el.tabView.setAttribute("aria-selected", String(name === "view"));
+}
+el.tabWrite.addEventListener("click", () => showTab("write"));
+el.tabView.addEventListener("click", () => {
+  // 隠れている間は欄の高さが測れないので、切り替える前に書く欄の位置を覚えておく
+  const max = el.body.scrollHeight - el.body.clientHeight;
+  const ratio = max > 0 ? el.body.scrollTop / max : 0;
+  showTab("view");
+  el.paneView.scrollTop = ratio * (el.paneView.scrollHeight - el.paneView.clientHeight);
+});
+
+// ---------- 本文に字を入れる ----------
+// execCommand で入れると、Ctrl+Z で戻せる。使えないとき（欄が隠れているときなど）は直に書き換える
+function insertText(text, start = el.body.selectionStart, end = el.body.selectionEnd) {
+  el.body.focus();
+  el.body.setSelectionRange(start, end);
+  if (document.activeElement === el.body && document.execCommand("insertText", false, text)) return;
+  el.body.setRangeText(text, start, end, "end");
+  changed();
+}
+
+// ---------- 画像 ----------
+async function addImages(files) {
+  const images = [...files].filter((f) => f.type.startsWith("image/"));
+  if (!images.length) return;
+  await run(async () => {
+    for (const f of images) {
+      st.note = { text: "画像を入れている…", kind: "" };
+      refresh();
+      const { markdown } = await api("POST", `/api/image/${st.date}`, f, f.type);
+      // 画像は前後を一行ずつ空けて、独りの段落にする
+      const t = el.body.value;
+      const before = t.slice(0, el.body.selectionStart);
+      const after = t.slice(el.body.selectionEnd);
+      const pre = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+      const post = after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+      insertText(pre + markdown + post);
+    }
+    st.note = null;
+  });
+  changed();
+}
+el.image.addEventListener("click", () => el.file.click());
+el.file.addEventListener("change", () => {
+  addImages(el.file.files);
+  el.file.value = "";
+});
+el.body.addEventListener("paste", (e) => {
+  const data = e.clipboardData;
+  // 字と一緒に画像が付いてくるもの（表計算やワープロからの貼り付け）は、字のほうを貼る
+  if (!data || data.getData("text/plain")) return;
+  const images = [...data.files].filter((f) => f.type.startsWith("image/"));
+  if (!images.length) return;
+  e.preventDefault();
+  addImages(images);
+});
+const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+addEventListener("dragover", (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  addImages(e.dataTransfer.files);
+});
+
+// ---------- [[語]] の候補 ----------
+let termPick = 0;
+let termShown = [];
+const termQuery = () => {
+  if (el.body.selectionStart !== el.body.selectionEnd) return null;
+  const m = el.body.value.slice(0, el.body.selectionStart).match(/\[\[([^\[\]\n]*)$/);
+  return m ? { text: m[1], start: el.body.selectionStart - m[1].length } : null;
+};
+function hideTerms() {
+  el.terms.hidden = true;
+  termShown = [];
+}
+function updateTerms() {
+  const q = termQuery();
+  if (!q) return hideTerms();
+  // 候補は、これまでの日報と言葉の一覧にある語と、いま書いている本文の中の語
+  const mine = [...el.body.value.matchAll(/\[\[([^\[\]\n]+)\]\]/g)].map((m) => m[1].trim());
+  const all = [...new Set([...mine, ...st.terms])].filter((t) => t && t !== q.text);
+  const key = q.text.trim().toLowerCase();
+  const head = all.filter((t) => t.toLowerCase().startsWith(key));
+  const rest = all.filter((t) => !t.toLowerCase().startsWith(key) && t.toLowerCase().includes(key));
+  termShown = [...head, ...rest].slice(0, 30);
+  if (!termShown.length) return hideTerms();
+  termPick = 0;
+  el.terms.replaceChildren(
+    ...termShown.map((t, i) => {
+      const li = document.createElement("li");
+      li.role = "option";
+      li.textContent = t;
+      li.dataset.i = i;
+      li.setAttribute("aria-selected", String(i === 0));
+      return li;
+    }),
+  );
+  el.terms.hidden = false;
+  el.terms.scrollTop = 0;
+  placeTerms();
+}
+function moveTerm(step) {
+  termPick = (termPick + step + termShown.length) % termShown.length;
+  [...el.terms.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === termPick)));
+  el.terms.children[termPick].scrollIntoView({ block: "nearest" });
+}
+function pickTerm(i = termPick) {
+  const q = termQuery();
+  const term = termShown[i];
+  hideTerms();
+  if (!q || !term) return;
+  const closed = el.body.value.slice(el.body.selectionStart).startsWith("]]");
+  insertText(term + (closed ? "" : "]]"), q.start, el.body.selectionStart);
+  if (closed) el.body.setSelectionRange(el.body.selectionStart + 2, el.body.selectionStart + 2);
+  hideTerms();
+}
+// 本文の欄と同じ字組みの写しを作って、カーソルの場所を測る
+function caretRect() {
+  const cs = getComputedStyle(el.body);
+  const mirror = document.createElement("div");
+  for (const p of ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "overflowWrap", "tabSize", "boxSizing"]) {
+    mirror.style[p] = cs[p];
+  }
+  Object.assign(mirror.style, { position: "absolute", visibility: "hidden", top: "0", left: "-9999px", whiteSpace: "pre-wrap", width: `${el.body.clientWidth}px` });
+  mirror.textContent = el.body.value.slice(0, el.body.selectionStart);
+  const mark = document.createElement("span");
+  mark.textContent = "​";
+  mirror.append(mark);
+  document.body.append(mirror);
+  const box = el.body.getBoundingClientRect();
+  const rect = { left: box.left + mark.offsetLeft, top: box.top + mark.offsetTop - el.body.scrollTop, height: mark.offsetHeight };
+  mirror.remove();
+  return rect;
+}
+function placeTerms() {
+  if (el.terms.hidden) return;
+  const c = caretRect();
+  const w = el.terms.offsetWidth;
+  const h = el.terms.offsetHeight;
+  const vw = document.documentElement.clientWidth;
+  const vh = window.visualViewport?.height ?? innerHeight;
+  const below = c.top + c.height + 4;
+  el.terms.style.left = `${Math.max(8, Math.min(c.left, vw - w - 8))}px`;
+  el.terms.style.top = `${below + h <= vh - 8 ? below : Math.max(8, c.top - h - 4)}px`;
+}
+el.body.addEventListener("input", updateTerms);
+el.body.addEventListener("click", updateTerms);
+el.body.addEventListener("blur", hideTerms);
+el.body.addEventListener("keyup", (e) => {
+  if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) updateTerms();
+});
+el.body.addEventListener("keydown", (e) => {
+  // 変換を確かめている間の Enter は、変換のもの
+  if (el.terms.hidden || e.isComposing) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    moveTerm(e.key === "ArrowDown" ? 1 : -1);
+  } else if (e.key === "Enter" || e.key === "Tab") {
+    e.preventDefault();
+    pickTerm();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    hideTerms();
+  }
+});
+// 候補を押しても、本文の欄からカーソルが外れないようにする
+el.terms.addEventListener("pointerdown", (e) => e.preventDefault());
+el.terms.addEventListener("click", (e) => {
+  const li = e.target.closest("li");
+  if (li) pickTerm(Number(li.dataset.i));
+});
+
+// ---------- 一覧 ----------
+let listed = [];
+function drawRows() {
+  const key = el.filter.value.trim().toLowerCase();
+  const rows = listed.filter((r) => !key || r.date.includes(key) || dots(r.date).includes(key) || r.title.toLowerCase().includes(key));
+  el.rows.replaceChildren(
+    ...rows.map((r) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.date = r.date;
+      if (r.date === st.date) b.setAttribute("aria-current", "true");
+      const date = Object.assign(document.createElement("span"), { className: "r-date num", textContent: dots(r.date) });
+      const title = Object.assign(document.createElement("span"), { className: "r-title", textContent: r.title });
+      const mark = Object.assign(document.createElement("span"), { className: "r-mark", textContent: r.mark });
+      b.append(date, title, mark);
+      li.append(b);
+      return li;
+    }),
+  );
+}
+async function openList() {
+  const saved = await api("GET", "/api/list");
+  const unsaved = new Set(backup.dates());
+  const known = new Set(saved.map((r) => r.date));
+  // ファイルのある日に、今日と、まだ保存していない書きかけの日を足す
+  const extra = [...new Set([today(), ...unsaved])].filter((d) => !known.has(d)).map((date) => ({ date, title: backup.read(date)?.title ?? "", draft: false }));
+  listed = [...saved, ...extra]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((r) => ({ ...r, mark: unsaved.has(r.date) ? "未保存" : r.draft ? "下書き" : !known.has(r.date) ? "今日" : "" }));
+  el.filter.value = "";
+  drawRows();
+  el.list.showModal();
+  // 開いている日の行から始める（探す欄から始めると、スマホで字を打つ板が出てしまう）
+  const here = el.rows.querySelector('[aria-current="true"]');
+  here?.scrollIntoView({ block: "center" });
+  here?.focus();
+}
+el.openList.addEventListener("click", () => run(openList));
+el.closeList.addEventListener("click", () => el.list.close());
+el.filter.addEventListener("input", drawRows);
+el.list.addEventListener("click", (e) => {
+  if (e.target === el.list) return el.list.close(); // 外側の暗いところ
+  const b = e.target.closest("button[data-date]");
+  if (!b) return;
+  el.list.close();
+  run(() => open(b.dataset.date));
+});
+
+// ---------- はじめる ----------
+// スマホで字を打つ板が出たとき、画面の見えている高さに合わせる
+window.visualViewport?.addEventListener("resize", () => {
+  document.body.style.height = `${window.visualViewport.height}px`;
+  placeTerms();
+});
+
+run(async () => {
+  const info = await api("GET", "/api/info");
+  st.push = info.push;
+  if (!info.push) el.publish.title = "push は止めてある（commit まで）";
+  api("GET", "/api/terms").then((t) => (st.terms = t)).catch(() => {});
+  const fromHash = location.hash.slice(1);
+  await open(isDate(fromHash) ? fromHash : today());
+  el.body.focus();
+});

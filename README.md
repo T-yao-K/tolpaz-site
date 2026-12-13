@@ -57,6 +57,13 @@ src/
 scripts/
 ├── sync-diary.mjs       # vault の日報を src/content/diary/ へ写す
 └── diary-missing.json   # 写すときに落とせなかった画像と動画の一覧
+editor/                  # 日報を書いて公開する、手元のエディタ（npm run write）
+├── server.mjs           # 画面と API の受け口
+├── store-local.mjs      # 保存と公開（ファイルに書く・git に入れる）。ここだけがファイルと git に触る
+├── entry.mjs            # frontmatter の読み書き
+├── image.mjs            # 画像を WebP に縮める
+├── render.mjs           # プレビューの変換（サイトと同じ）
+└── public/              # 画面
 ```
 
 スキーマ定義は [`src/content.config.ts`](./src/content.config.ts) を参照。
@@ -68,6 +75,7 @@ npm install           # 初回のみ
 npm run dev           # 開発サーバ起動 ( http://localhost:4321 )
 npm run build         # 本番ビルド ( dist/ に出力 )
 npm run preview       # 本番ビルドのプレビュー
+npm run write         # 日報のエディタを立ち上げる ( http://localhost:4400 )
 ```
 
 `draft: true` を frontmatter に書くと、その記事は本番ビルドから除外される（日報は、頁にも一覧にも出ない）。
@@ -118,6 +126,33 @@ draft: false
 - 画像は `src/assets/diary/YYYY-MM-DD/` に置き、本文からは `../../assets/diary/YYYY-MM-DD/名前` で指す。ビルドのときに最適化される
 - 段落の中の改行は、そのまま改行として出る
 - ほかの日へのリンクは `[2026/12/13 題](/diary/2026-12-13/)`
+
+#### エディタで書く
+
+日報を書いて公開するための、手元のエディタがある（[`editor/`](./editor/)）。AI も外のサービスも通さない。
+
+```bash
+npm run write        # エディタが立ち上がり、ブラウザで開く（http://localhost:4400/）。止めるときは Ctrl+C
+npm run write:try    # 同じ。ただし「公開」は commit までで、push しない（試すとき用）
+```
+
+- 開くと今日の日付になっている。日付の欄で別の日に替えられる。既にある日は「一覧」から開いて直せる
+- 左に題と本文（Markdown）、右にプレビュー。スマホの幅では「書く」「見る」のタブで切り替える。プレビューは、サイトと同じ変換（`astro.config.mjs` の設定）と同じ `diary.css` で出している
+- 画像は、本文に貼り付ける（クリップボード）、落とす（ドラッグ＆ドロップ）、「画像」から選ぶ、のどれでも入る。WebP に縮めて（設定は `sync-diary.mjs` と同じ）`src/assets/diary/YYYY-MM-DD/` に置き、本文の今の位置に `![](…)` を挿す
+- リンクは `[[語]]` と書く。`[[` を打つと候補（これまでの日報と今の本文にある語、`src/data/diary-terms.json` の語）が出て、Enter で選べる
+- 「保存」（Ctrl+S）で `src/content/diary/YYYY-MM-DD.md` に書く。「下書き」に印を付けると `draft: true` になる。エディタが知らない frontmatter（`summary` など）はそのまま残す。何も変えずに保存したときは、ファイルを書き換えない
+- 保存する前の書きかけは、ブラウザが日付ごとに控えている。閉じても、ほかの日へ移っても残る。既にある日は、「戻す」で保存してある中身に戻せる
+- 「公開」で、その日の `.md` と、そこから指している画像だけを commit して（「日報 YYYY-MM-DD を書いた」、直したときは「直した」）、今のブランチを push する。`main` にいれば、そのままサイトに出る。下書きのままでは公開できない
+
+#### エディタをネットに置くとき（まだやっていない）
+
+スマホから書けるように、あとで Cloudflare に置く。ファイルと git に触るのは [`editor/store-local.mjs`](./editor/store-local.mjs) だけにしてあるので、ここを差し替える。
+
+- `store-local.mjs` と同じ形（`list`・`read`・`save`・`putImage`・`readImage`・`terms`・`publish`・`info`）で、GitHub の API でこのリポジトリを読み書きする store を作る。frontmatter の読み書き（`entry.mjs`）は、そのまま使える
+- `server.mjs`（受け口）を Cloudflare の Worker に載せ替え、`createLocalStore` を新しい store に替える。画面（`editor/public/`）は API を叩くだけなので、変えない
+- 画像を縮める `sharp` は Worker では動かない。縮めるのをブラウザの側に移すか、GitHub Actions に任せる
+- GitHub の API では、保存がそのまま commit になる。「保存」と「公開」をどう分けるか（下書きのまま commit する、など）は、そのとき決める
+- 入れるのは本人だけにする（Cloudflare Access）。GitHub のトークンは Worker の secret に置き、リポジトリには入れない
 
 #### vault の日報を写す
 

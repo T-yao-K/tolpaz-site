@@ -9,7 +9,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "write": "node editor/server.mjs",
+    "write:try": "node editor/server.mjs --no-push"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.18",
