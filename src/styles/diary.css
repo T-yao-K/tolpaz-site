@@ -367,6 +367,14 @@
   grid-template-columns: 200px;
   width: fit-content;
 }
+/* 非公開・削除で見られない動画。絵の枠だけ残す */
+.d-body a.yt.yt-gone {
+  max-width: 420px;
+}
+.d-body a.yt.yt-gone .yt-thumb::after {
+  border-left-color: var(--susutake);
+  filter: none;
+}
 .d-body a.yt:hover {
   border-color: var(--yamabukicha);
 }

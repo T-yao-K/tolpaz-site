@@ -1,4 +1,4 @@
-// YouTube の URL だけが置かれた段落を、サムネと題の札にする。
+// YouTube の URL だけが置かれた行を、サムネと題の札にする（前後の行に文が続いていてもよい）。
 // 文の途中や、ほかの言葉と並んだ URL は、リンクのまま URL の代わりに題を出す。
 // 題は YouTube の oEmbed（鍵の要らない公開の口）で引き、src/data/youtube.json に控える。
 // 控えにある動画は引き直さない。引けなかった動画（非公開・削除）は null を控え、サムネだけの札にする。
@@ -56,6 +56,12 @@ async function fetchMeta(id) {
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function card(url, id, meta) {
+  // meta が null：非公開・削除で見られない動画。サムネも消えているので、絵は出さない
+  if (meta === null)
+    return (
+      `<a class="yt yt-gone" href="${esc(url)}" target="_blank" rel="noopener">` +
+      `<span class="yt-thumb"></span><span class="yt-text"><span class="yt-author">見られなくなった動画</span></span></a>`
+    );
   const title = meta?.title ? `<span class="yt-title">${esc(meta.title)}</span>` : "";
   const author = meta?.author ? `<span class="yt-author">${esc(meta.author)}</span>` : "";
   const text = title || author ? `<span class="yt-text">${title}${author}</span>` : "";
@@ -67,15 +73,37 @@ function card(url, id, meta) {
   );
 }
 
-/** 段落の中身が YouTube のリンク一つだけなら、その URL を返す */
-function soleYoutubeLink(node) {
-  if (node.type !== "paragraph") return null;
-  const kids = node.children.filter((c) => !(c.type === "text" && !c.value.trim()) && c.type !== "break");
-  if (kids.length !== 1 || kids[0].type !== "link") return null;
-  const link = kids[0];
-  const text = link.children.map((c) => c.value ?? "").join("");
-  if (text !== link.url) return null; // [題](URL) と書いたものは、書いた人の言葉を残す
-  return youtubeId(link.url) ? link.url : null;
+const isBareYoutube = (node) =>
+  node.type === "link" && !!youtubeId(node.url) && node.children.map((c) => c.value ?? "").join("") === node.url; // [題](URL) と書いたものは、書いた人の言葉を残す
+
+/** 段落を行（改行で区切ったまとまり）に分け、YouTube の URL だけの行を札に、ほかの行を段落に戻す。札がなければ null */
+function splitParagraph(node, found) {
+  const lines = [[]];
+  for (const c of node.children) c.type === "break" ? lines.push([]) : lines.at(-1).push(c);
+  const sole = (line) => {
+    const kids = line.filter((c) => !(c.type === "text" && !c.value.trim()));
+    return kids.length === 1 && isBareYoutube(kids[0]) ? kids[0] : null;
+  };
+  if (!lines.some(sole)) return null;
+  const out = [];
+  let buf = [];
+  const flush = () => {
+    if (buf.length) out.push({ type: "paragraph", children: buf.flatMap((l, i) => (i ? [{ type: "break" }, ...l] : l)) });
+    buf = [];
+  };
+  for (const line of lines) {
+    const link = sole(line);
+    if (!link) {
+      buf.push(line);
+      continue;
+    }
+    flush();
+    const html = { type: "html", value: "" };
+    found.push({ node: html, url: link.url, id: youtubeId(link.url) });
+    out.push(html);
+  }
+  flush();
+  return out;
 }
 
 export function remarkYoutube() {
@@ -83,12 +111,18 @@ export function remarkYoutube() {
     const found = []; // 札にするもの
     const inline = []; // 文の中の URL。URL の代わりに題を出す
     const walk = (node) => {
-      node.children?.forEach((child, i) => {
-        const url = soleYoutubeLink(child);
-        if (url) found.push({ parent: node, i, url, id: youtubeId(url) });
-        else if (child.type === "link" && youtubeId(child.url) && child.children.map((c) => c.value ?? "").join("") === child.url)
-          inline.push({ link: child, id: youtubeId(child.url) });
+      if (!node.children) return;
+      node.children = node.children.flatMap((child) => {
+        if (child.type === "paragraph") {
+          const split = splitParagraph(child, found);
+          if (split) {
+            split.forEach(walk);
+            return split;
+          }
+        }
+        if (isBareYoutube(child)) inline.push({ link: child, id: youtubeId(child.url) });
         else walk(child);
+        return [child];
       });
     };
     walk(tree);
@@ -114,7 +148,7 @@ export function remarkYoutube() {
         }
       }
     }
-    for (const f of found) f.parent.children[f.i] = { type: "html", value: card(f.url, f.id, c[f.id]) };
+    for (const f of found) f.node.value = card(f.url, f.id, c[f.id]);
     for (const f of inline) if (c[f.id]?.title) f.link.children = [{ type: "text", value: `▶ ${c[f.id].title}` }];
   };
 }
