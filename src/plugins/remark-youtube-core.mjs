@@ -58,16 +58,21 @@ function card(url, id, meta) {
   );
 }
 
-const isBareYoutube = (node) =>
-  node.type === "link" && !!youtubeId(node.url) && node.children.map((c) => c.value ?? "").join("") === node.url; // [題](URL) と書いたものは、書いた人の言葉を残す
+/** URL をそのまま置いたリンクか。[題](URL) と書いたものは、書いた人の言葉を残すので当たらない */
+export const isBareLink = (node) => node.type === "link" && node.children.map((c) => c.value ?? "").join("") === node.url;
 
-/** 段落を行（改行で区切ったまとまり）に分け、YouTube の URL だけの行を札に、ほかの行を段落に戻す。札がなければ null */
-function splitParagraph(node, found) {
+const isBareYoutube = (node) => isBareLink(node) && !!youtubeId(node.url);
+
+/**
+ * 段落を行（改行で区切ったまとまり）に分け、札にするリンク（test に当たるもの）だけの行を札に、ほかの行を段落に戻す。札がなければ null。
+ * 札の中身を入れる節（html）と元のリンクは、onCard に渡す。リンクの札（remark-linkcard-core.mjs）も、ここを使う
+ */
+export function splitParagraph(node, test, onCard) {
   const lines = [[]];
   for (const c of node.children) c.type === "break" ? lines.push([]) : lines.at(-1).push(c);
   const sole = (line) => {
     const kids = line.filter((c) => !(c.type === "text" && !c.value.trim()));
-    return kids.length === 1 && isBareYoutube(kids[0]) ? kids[0] : null;
+    return kids.length === 1 && test(kids[0]) ? kids[0] : null;
   };
   if (!lines.some(sole)) return null;
   const out = [];
@@ -84,7 +89,7 @@ function splitParagraph(node, found) {
     }
     flush();
     const html = { type: "html", value: "" };
-    found.push({ node: html, url: link.url, id: youtubeId(link.url) });
+    onCard(html, link);
     out.push(html);
   }
   flush();
@@ -105,7 +110,7 @@ export function createRemarkYoutube({ load, save, fetchMeta = fetchYoutubeMeta }
       if (!node.children) return;
       node.children = node.children.flatMap((child) => {
         if (child.type === "paragraph") {
-          const split = splitParagraph(child, found);
+          const split = splitParagraph(child, isBareYoutube, (node, link) => found.push({ node, url: link.url, id: youtubeId(link.url) }));
           if (split) {
             split.forEach(walk);
             return split;
