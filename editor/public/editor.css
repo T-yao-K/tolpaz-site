@@ -275,7 +275,7 @@ video {
   overflow-y: auto;
   padding-bottom: 40px;
 }
-#rows button {
+#rows button[data-date] {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr) auto;
   align-items: baseline;
@@ -287,7 +287,7 @@ video {
   text-align: left;
   line-height: 1.6;
 }
-#rows button:hover,
+#rows button[data-date]:hover,
 #rows button[aria-current="true"] {
   background: var(--roiro-3);
   color: var(--color-tomoshibi);
@@ -310,10 +310,10 @@ video {
 #rows li {
   position: relative;
 }
-#rows li:has(.r-del) > button {
+#rows li:has(.r-del) > button[data-date] {
   padding-right: 72px;
 }
-.r-del {
+#rows .r-del {
   position: absolute;
   top: 50%;
   right: 12px;
@@ -325,7 +325,7 @@ video {
   line-height: 1;
   color: var(--color-shiracha);
 }
-.r-del:hover {
+#rows .r-del:hover {
   border-color: var(--color-shu-text);
   color: var(--color-shu-text);
 }
@@ -432,11 +432,17 @@ video {
     flex-basis: 100%;
     height: 0;
   }
+  .bar {
+    column-gap: 6px;
+  }
   .e-date {
-    font-size: 16px;
+    padding: 0 6px;
+    font-size: 15px;
   }
   .e-draft {
     margin-left: auto;
+    gap: 6px;
+    padding: 0 2px;
   }
   /* 帯に置く幅がないので、一言と「戻す」は帯のすぐ下に札で出す。未保存は「保存」の灯で分かる */
   .bar {
@@ -480,7 +486,18 @@ video {
   }
   .e-btn,
   .e-tabs button {
-    padding: 0 12px;
+    padding: 0 8px;
+  }
+  /* 一段目に収まらないので、「記法」は二段目の頭に置く */
+  .e-brk {
+    order: 1;
+  }
+  #open-help,
+  .e-tabs,
+  #image,
+  #save,
+  #publish {
+    order: 2;
   }
   .panes {
     grid-template-columns: minmax(0, 1fr);
