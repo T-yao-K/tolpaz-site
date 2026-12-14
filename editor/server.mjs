@@ -116,6 +116,7 @@ async function handle(req, res) {
     if (p === "/api/info") return json(res, await store.info());
     if (p === "/api/list") return json(res, await store.list());
     if (p === "/api/terms") return json(res, await store.terms());
+    if (p === "/api/removed") return json(res, await store.removed());
     if ((hit = m(/^\/api\/entry\/([\d-]+)$/)) && isDate(hit[1])) return json(res, await store.read(hit[1]));
     if (p === "/site/vars.css") return send(res, 200, await siteVars(), MIME[".css"]);
     if (p === "/site/diary.css") return (await sendFile(res, path.join(repo, "src", "styles", "diary.css"))) || send(res, 404, "");
@@ -152,6 +153,9 @@ async function handle(req, res) {
       // 名前は元の中身から作る。同じ画像をもう一度入れても、ファイルは増えない
       const name = `${crypto.createHash("sha1").update(input).digest("hex").slice(0, 12)}.${shrunk.ext}`;
       return json(res, { markdown: `![](${await store.putImage(hit[1], name, shrunk.bytes)})` });
+    }
+    if ((hit = m(/^\/api\/restore\/([\d-]+)$/)) && isDate(hit[1])) {
+      return json(res, await store.restore(hit[1]));
     }
     if ((hit = m(/^\/api\/publish\/([\d-]+)$/)) && isDate(hit[1])) {
       if ((await store.read(hit[1])).draft) throw new UserError("下書きを外すと公開できる");

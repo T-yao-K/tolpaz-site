@@ -9,6 +9,8 @@
 //   terms()                   → [[語]] の候補
 //   publish(date)             → { committed, pushed, branch, message }
 //   remove(date)              → { committed, pushed, branch, message }
+//   removed()                 → [{ date, title }]  消した日（git に残っているもの。新しい順）
+//   restore(date)             → { restored }  消す前の中身を書き戻す（保存しただけの状態。公開は押し直す）
 //   info()                    → { kind, push, branch }
 
 import fs from "node:fs/promises";
@@ -130,6 +132,49 @@ export function createLocalStore({ repo, push = true }) {
       if (!push) return result;
       await git(["push", "origin", "HEAD"]);
       return { ...result, pushed: true };
+    },
+
+    // 消した日は、消したときの commit から探す。今また同じ日があるもの（書き直した日）は出さない
+    async removed() {
+      const out = await git(["log", "--diff-filter=D", "--name-only", "--format=@%H", "--", `${CONTENT}/`]);
+      const found = new Map();
+      let commit = "";
+      for (const line of out.split("\n").map((l) => l.trim())) {
+        if (line.startsWith("@")) commit = line.slice(1);
+        else if (line) {
+          const m = line.match(/(\d{4}-\d{2}-\d{2})\.md$/);
+          if (m && !found.has(m[1])) found.set(m[1], commit);
+        }
+      }
+      const rows = [];
+      for (const [date, c] of found) {
+        if ((await readOrNull(mdOf(date), "utf8")) !== null) continue;
+        const raw = await git(["show", `${c}^:${mdOf(date)}`]).catch(() => "");
+        rows.push({ date, title: raw ? parseEntry(raw).title : "" });
+      }
+      return rows.sort((a, b) => b.date.localeCompare(a.date));
+    },
+
+    // 消したときの commit の一つ前から、その日の .md と、一緒に消えた画像を書き戻す。commit はしない
+    async restore(date) {
+      const md = mdOf(date);
+      if ((await readOrNull(md, "utf8")) !== null) throw new UserError("この日はもうある");
+      const c = (await git(["log", "-1", "--diff-filter=D", "--format=%H", "--", md])).trim();
+      if (!c) throw new UserError("戻せる中身が見つからない");
+      const gone = (await git(["show", "--name-only", "--format=", c]))
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l === md || l.startsWith(`${ASSETS}/${date}/`));
+      for (const rel of gone) {
+        const bytes = await new Promise((resolve, reject) =>
+          execFile("git", ["show", `${c}^:${rel}`], { cwd: repo, encoding: "buffer", maxBuffer: 64e6, windowsHide: true }, (err, stdout) =>
+            err ? reject(new UserError(`git show: ${err.message}`)) : resolve(stdout),
+          ),
+        );
+        await fs.mkdir(path.dirname(abs(rel)), { recursive: true });
+        await fs.writeFile(abs(rel), bytes);
+      }
+      return { restored: true };
     },
 
     // その日の .md と、そこから指している画像だけを commit して、今のブランチを origin へ送る。

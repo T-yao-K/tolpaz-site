@@ -27,6 +27,7 @@ const el = {
   list: $("list"),
   filter: $("filter"),
   closeList: $("close-list"),
+  showRemoved: $("show-removed"),
   rows: $("rows"),
   terms: $("terms"),
 };
@@ -461,8 +462,10 @@ el.terms.addEventListener("click", (e) => {
 
 // ---------- 一覧 ----------
 let listed = [];
+let removedRows = null; // 「消した日」を見ている間だけ、消した日の一覧が入る
 function drawRows() {
   const key = el.filter.value.trim().toLowerCase();
+  if (removedRows) return drawRemoved(key);
   const rows = listed.filter((r) => !key || r.date.includes(key) || dots(r.date).includes(key) || r.title.toLowerCase().includes(key));
   el.rows.replaceChildren(
     ...rows.map((r) => {
@@ -486,7 +489,45 @@ function drawRows() {
     }),
   );
 }
+function drawRemoved(key) {
+  const rows = removedRows.filter((r) => !key || r.date.includes(key) || dots(r.date).includes(key) || r.title.toLowerCase().includes(key));
+  if (!rows.length) {
+    const li = Object.assign(document.createElement("li"), { className: "r-empty", textContent: "消した日はない" });
+    return el.rows.replaceChildren(li);
+  }
+  el.rows.replaceChildren(
+    ...rows.map((r) => {
+      const li = document.createElement("li");
+      const row = Object.assign(document.createElement("div"), { className: "r-row" });
+      const date = Object.assign(document.createElement("span"), { className: "r-date num", textContent: dots(r.date) });
+      const title = Object.assign(document.createElement("span"), { className: "r-title", textContent: r.title });
+      row.append(date, title);
+      const back = Object.assign(document.createElement("button"), { type: "button", className: "r-del", textContent: "戻す" });
+      back.dataset.restore = r.date;
+      li.append(row, back);
+      return li;
+    }),
+  );
+}
+async function toggleRemoved() {
+  removedRows = removedRows ? null : await api("GET", "/api/removed");
+  el.showRemoved.setAttribute("aria-pressed", String(!!removedRows));
+  el.filter.value = "";
+  drawRows();
+}
+async function restore(date) {
+  await api("POST", `/api/restore/${date}`);
+  backup.drop(date);
+  removedRows = null;
+  el.showRemoved.setAttribute("aria-pressed", "false");
+  el.list.close();
+  await open(date);
+  st.note = { text: "戻した。サイトに出すには「公開」", kind: "" };
+}
+
 async function openList() {
+  removedRows = null;
+  el.showRemoved.setAttribute("aria-pressed", "false");
   const saved = await api("GET", "/api/list");
   const unsaved = new Set(backup.dates());
   const known = new Set(saved.map((r) => r.date));
@@ -506,10 +547,13 @@ async function openList() {
 el.openList.addEventListener("click", () => run(openList));
 el.closeList.addEventListener("click", () => el.list.close());
 el.filter.addEventListener("input", drawRows);
+el.showRemoved.addEventListener("click", () => run(toggleRemoved));
 el.list.addEventListener("click", (e) => {
   if (e.target === el.list) return el.list.close(); // 外側の暗いところ
   const del = e.target.closest("button[data-del]");
   if (del) return run(() => remove(del.dataset.del));
+  const back = e.target.closest("button[data-restore]");
+  if (back) return run(() => restore(back.dataset.restore));
   const b = e.target.closest("button[data-date]");
   if (!b) return;
   el.list.close();
@@ -518,7 +562,7 @@ el.list.addEventListener("click", (e) => {
 
 async function remove(date) {
   const title = st.saved.title || "（題なし）";
-  if (!confirm(`${dots(date)}「${title}」を消す。${st.push ? "公開してあれば、サイトからも消える" : "公開してあれば、消したことを commit する（push は止めてある）"}`)) return;
+  if (!confirm(`${dots(date)}「${title}」を消す。${st.push ? "公開してあれば、サイトからも消える" : "公開してあれば、消したことを commit する（push は止めてある）"}。公開した日は「消した日」から戻せる。保存しただけの日は戻せない`)) return;
   const r = await api("DELETE", `/api/entry/${date}`);
   backup.drop(date);
   el.list.close();

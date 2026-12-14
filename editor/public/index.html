@@ -58,6 +58,7 @@
     <dialog class="e-list" id="list" aria-label="一覧">
       <div class="e-list-head">
         <input id="filter" type="search" placeholder="探す" aria-label="探す" autocomplete="off" />
+        <button class="e-btn" id="show-removed" type="button" aria-pressed="false">消した日</button>
         <button class="e-btn" id="close-list" type="button" autofocus>閉じる</button>
       </div>
       <ul id="rows"></ul>
@@ -109,6 +110,7 @@
           <tr><td>公開</td><td>保存して、サイトに出す</td></tr>
           <tr><td>下書き</td><td>印をつけている間は公開できない</td></tr>
           <tr><td>一覧 → 開いている日の「消す」</td><td>その日を消す。公開した日はサイトからも消える</td></tr>
+          <tr><td>一覧 → 「消した日」→「戻す」</td><td>消す前の中身に戻る。サイトに出すには、もう一度「公開」</td></tr>
         </table>
       </div>
     </dialog>
