@@ -154,13 +154,20 @@ async function starter(date) {
 // carry は、前の日から持ってきた書きかけ（まだファイルのない日どうしを移るとき）
 async function open(date, carry = null) {
   const e = await api("GET", `/api/entry/${date}`);
-  // 書き出しは「ファイルにある中身」として持つ。触らずにほかの日へ移っても、未保存にならない
-  const body = e.exists || carry || backup.read(date) ? e.body : await starter(date).catch(() => "");
+  let shown = carry ?? backup.read(date) ?? { title: e.title, draft: e.draft, body: e.body };
+  let body = e.body;
+  // 本文が空なら書き出しを入れる（題だけ書いた日も）。まだファイルのない日は「ファイルにある中身」として持ち、
+  // 触らずにほかの日へ移っても未保存にならないようにする
+  if (!(shown.body ?? "").trim()) {
+    const start = await starter(date).catch(() => "");
+    if (!e.exists) body = start;
+    shown = { ...shown, body: start };
+  }
   st.date = date;
   st.exists = e.exists;
   st.saved = { title: e.title, draft: e.draft, body };
   st.rev = e.rev;
-  fill(carry ?? backup.read(date) ?? st.saved);
+  fill(shown);
   el.date.value = date;
   history.replaceState(null, "", `#${date}`);
   document.title = `${dots(date)}｜日報を書く`;
