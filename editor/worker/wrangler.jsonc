@@ -15,12 +15,12 @@
   "assets": { "directory": "../public", "binding": "ASSETS", "run_worker_first": true },
 
   // 書きかけの置き場所。`npx wrangler kv namespace create DIARY` で作り、出てきた id をここに書く
-  "kv_namespaces": [{ "binding": "DIARY", "id": "ここに KV の id" }],
+  "kv_namespaces": [{ "binding": "DIARY", "id": "1613c5411db0458c8bd51213cea7a25a" }],
 
   "vars": {
     // Zero Trust のチームの住所と、Access のアプリケーションの AUD タグ
-    "ACCESS_TEAM_DOMAIN": "ここにチームの名前.cloudflareaccess.com",
-    "ACCESS_AUD": "ここに AUD タグ",
+    "ACCESS_TEAM_DOMAIN": "rapid-dust-9128.cloudflareaccess.com",
+    "ACCESS_AUD": "02736754f2e5f002017289d5028c7f985a7ca5c01e0081d794f822d026f62043",
     // 公開する先
     "GITHUB_REPO": "T-yao-K/tolpaz-site",
     "GITHUB_BRANCH": "main"
