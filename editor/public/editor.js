@@ -140,12 +140,25 @@ function fill(v) {
   el.body.value = v.body;
 }
 
+// まだ何もない日の書き出し。頭に前回の日報へのリンク、続けて template.md（書き換えれば次から変わる）
+let template;
+async function starter(date) {
+  template ??= await fetch("template.md", { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""), () => "");
+  const prev = (await api("GET", "/api/list"))
+    .filter((r) => r.date < date && !r.draft)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const link = prev ? `前回: [${[prev.date.replaceAll("-", "/"), prev.title].filter(Boolean).join(" ")}](/diary/${prev.date}/)\n\n` : "";
+  return link + template.replace(/\r\n/g, "\n");
+}
+
 // carry は、前の日から持ってきた書きかけ（まだファイルのない日どうしを移るとき）
 async function open(date, carry = null) {
   const e = await api("GET", `/api/entry/${date}`);
+  // 書き出しは「ファイルにある中身」として持つ。触らずにほかの日へ移っても、未保存にならない
+  const body = e.exists || carry || backup.read(date) ? e.body : await starter(date).catch(() => "");
   st.date = date;
   st.exists = e.exists;
-  st.saved = { title: e.title, draft: e.draft, body: e.body };
+  st.saved = { title: e.title, draft: e.draft, body };
   st.rev = e.rev;
   fill(carry ?? backup.read(date) ?? st.saved);
   el.date.value = date;
