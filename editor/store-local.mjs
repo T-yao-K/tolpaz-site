@@ -8,6 +8,7 @@
 //   readImage(date, name)     → Buffer（なければ null）
 //   terms()                   → [[語]] の候補
 //   publish(date)             → { committed, pushed, branch, message }
+//   remove(date)              → { committed, pushed, branch, message }
 //   info()                    → { kind, push, branch }
 
 import fs from "node:fs/promises";
@@ -101,6 +102,34 @@ export function createLocalStore({ repo, push = true }) {
       }
       for (const e of await entries()) for (const t of termsIn(e.body)) set.add(t);
       return [...set].sort((a, b) => a.localeCompare(b, "ja"));
+    },
+
+    // その日の .md と、その日の画像のうち、ほかの日報から指していないものを消す。
+    // 公開してあった日（git に入っている日）は、消したことを commit して、公開と同じように送る。
+    async remove(date) {
+      const md = mdOf(date);
+      if ((await readOrNull(md, "utf8")) === null) throw new UserError("まだ保存していない");
+      const used = new Set();
+      for (const e of await entries()) {
+        if (e.date === date) continue;
+        for (const [d, name] of referencedImages(await fs.readFile(abs(mdOf(e.date)), "utf8"))) used.add(`${d}/${name}`);
+      }
+      const images = (await fs.readdir(abs(`${ASSETS}/${date}`)).catch(() => []))
+        .filter((name) => !used.has(`${date}/${name}`))
+        .map((name) => `${ASSETS}/${date}/${name}`);
+      const paths = [md, ...images];
+      const tracked = (await git(["ls-files", "--", ...paths])).split("\n").map((l) => l.trim()).filter(Boolean);
+      for (const rel of paths) await fs.rm(abs(rel), { force: true });
+      await fs.rmdir(abs(`${ASSETS}/${date}`)).catch(() => {}); // 空になったら畳む
+      const result = { committed: false, pushed: false, branch: await branch(), message: "" };
+      if (!tracked.length) return result;
+      await git(["add", "--", ...tracked]);
+      result.message = `日報 ${date} を消した`;
+      await git(["commit", "-m", result.message, "--", ...tracked]);
+      result.committed = true;
+      if (!push) return result;
+      await git(["push", "origin", "HEAD"]);
+      return { ...result, pushed: true };
     },
 
     // その日の .md と、そこから指している画像だけを commit して、今のブランチを origin へ送る。

@@ -21,6 +21,7 @@
     <header class="bar">
       <input class="e-date num" id="date" type="date" aria-label="日付" required />
       <button class="e-btn" id="open-list" type="button">一覧</button>
+      <button class="e-btn" id="open-help" type="button">記法</button>
       <div class="e-note">
         <p class="e-status" id="status" role="status"></p>
         <button class="e-link" id="revert" type="button" hidden>戻す</button>
@@ -60,6 +61,56 @@
         <button class="e-btn" id="close-list" type="button" autofocus>閉じる</button>
       </div>
       <ul id="rows"></ul>
+    </dialog>
+
+    <dialog class="e-help" id="help" aria-label="記法">
+      <div class="e-list-head">
+        <p class="e-help-title">記法</p>
+        <button class="e-btn" id="close-help" type="button" autofocus>閉じる</button>
+      </div>
+      <div class="e-help-body">
+        <h2>見出し</h2>
+        <table>
+          <tr><td><code>## いろいろ</code></td><td>大きな区切り。右に線が伸びる</td></tr>
+          <tr><td><code>### APEXやった</code></td><td>一つひとつの話。頭に朱の菱</td></tr>
+          <tr><td><code>#### 小見出し</code></td><td>太字だけ</td></tr>
+        </table>
+        <p class="e-help-note"><code>#</code> の後ろに半角の空白を一つ。頁の題は上の「題」の欄に書く。</p>
+
+        <h2>文字と並び</h2>
+        <table>
+          <tr><td><code>**太字**</code></td><td><strong>太字</strong></td></tr>
+          <tr><td><code>~~消す~~</code></td><td><del>消す</del></td></tr>
+          <tr><td><code>- 項目</code></td><td>箇条書き。字下げで入れ子</td></tr>
+          <tr><td><code>1. 項目</code></td><td>番号つき</td></tr>
+          <tr><td><code>&gt; 引用</code></td><td>引用</td></tr>
+          <tr><td><code>---</code></td><td>区切りの線</td></tr>
+          <tr><td><code>`コード`</code></td><td>文中のコード</td></tr>
+        </table>
+
+        <h2>リンク</h2>
+        <table>
+          <tr><td><code>[[語]]</code></td><td>言葉の頁へ。<code>[[</code> で候補が出る</td></tr>
+          <tr><td><code>[文字](https://…)</code></td><td>文字をリンクに</td></tr>
+          <tr><td><code>&lt;https://…&gt;</code></td><td>URL をそのままリンクに</td></tr>
+          <tr><td>YouTube の URL を一行に</td><td>サムネと題の札</td></tr>
+        </table>
+
+        <h2>画像と改行</h2>
+        <table>
+          <tr><td>画像</td><td>貼り付けるか、ドラッグする</td></tr>
+          <tr><td>改行</td><td>そのまま改行になる</td></tr>
+          <tr><td>空行</td><td>段落が分かれる</td></tr>
+        </table>
+
+        <h2>保存・公開・消す</h2>
+        <table>
+          <tr><td><code>Ctrl+S</code></td><td>保存</td></tr>
+          <tr><td>公開</td><td>保存して、サイトに出す</td></tr>
+          <tr><td>下書き</td><td>印をつけている間は公開できない</td></tr>
+          <tr><td>一覧 → 開いている日の「消す」</td><td>その日を消す。公開した日はサイトからも消える</td></tr>
+        </table>
+      </div>
     </dialog>
 
     <ul class="e-terms" id="terms" role="listbox" aria-label="リンクの候補" hidden></ul>

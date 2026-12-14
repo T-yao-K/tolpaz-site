@@ -306,6 +306,95 @@ video {
   color: var(--color-tomoshibi);
 }
 
+/* 開いている日の行にだけ出す「消す」 */
+#rows li {
+  position: relative;
+}
+#rows li:has(.r-del) > button {
+  padding-right: 72px;
+}
+.r-del {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-susutake-2);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-shiracha);
+}
+.r-del:hover {
+  border-color: var(--color-shu-text);
+  color: var(--color-shu-text);
+}
+
+/* ---------- 記法 ---------- */
+.e-help {
+  width: min(520px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border: 0;
+  border-left: 1px solid var(--color-susutake-2);
+  background: var(--color-sumi-2);
+  color: inherit;
+}
+.e-help[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.e-help::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.e-help .e-list-head {
+  align-items: center;
+  justify-content: space-between;
+}
+.e-help-title {
+  font-weight: 600;
+}
+.e-help-body {
+  overflow-y: auto;
+  padding: 8px 16px 40px var(--gl);
+}
+.e-help-body h2 {
+  margin: 22px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-tomoshibi);
+}
+.e-help-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.e-help-body td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-susutake-2);
+  vertical-align: top;
+}
+.e-help-body td:first-child {
+  width: 46%;
+  padding-right: 12px;
+}
+.e-help-body code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 14px;
+  color: var(--color-kinari);
+}
+.e-help-body del {
+  color: var(--color-shiracha);
+}
+.e-help-note {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-shiracha);
+}
+
 /* ---------- [[ の候補 ---------- */
 .e-terms {
   position: fixed;

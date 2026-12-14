@@ -5,6 +5,9 @@ const $ = (id) => document.getElementById(id);
 const el = {
   date: $("date"),
   openList: $("open-list"),
+  openHelp: $("open-help"),
+  help: $("help"),
+  closeHelp: $("close-help"),
   status: $("status"),
   revert: $("revert"),
   draft: $("draft"),
@@ -473,6 +476,12 @@ function drawRows() {
       const mark = Object.assign(document.createElement("span"), { className: "r-mark", textContent: r.mark });
       b.append(date, title, mark);
       li.append(b);
+      // 消すのは、開いている日だけ（ほかの日を押し間違えて消さないように）
+      if (r.date === st.date && st.exists) {
+        const del = Object.assign(document.createElement("button"), { type: "button", className: "r-del", textContent: "消す" });
+        del.dataset.del = r.date;
+        li.append(del);
+      }
       return li;
     }),
   );
@@ -499,10 +508,29 @@ el.closeList.addEventListener("click", () => el.list.close());
 el.filter.addEventListener("input", drawRows);
 el.list.addEventListener("click", (e) => {
   if (e.target === el.list) return el.list.close(); // 外側の暗いところ
+  const del = e.target.closest("button[data-del]");
+  if (del) return run(() => remove(del.dataset.del));
   const b = e.target.closest("button[data-date]");
   if (!b) return;
   el.list.close();
   run(() => open(b.dataset.date));
+});
+
+async function remove(date) {
+  const title = st.saved.title || "（題なし）";
+  if (!confirm(`${dots(date)}「${title}」を消す。${st.push ? "公開してあれば、サイトからも消える" : "公開してあれば、消したことを commit する（push は止めてある）"}`)) return;
+  const r = await api("DELETE", `/api/entry/${date}`);
+  backup.drop(date);
+  el.list.close();
+  await open(date);
+  st.note = { text: r.pushed ? "消した。サイトからも消える" : r.committed ? "消した（commit まで。push は止めてある）" : "消した", kind: "" };
+}
+
+// ---------- 記法 ----------
+el.openHelp.addEventListener("click", () => el.help.showModal());
+el.closeHelp.addEventListener("click", () => el.help.close());
+el.help.addEventListener("click", (e) => {
+  if (e.target === el.help) el.help.close(); // 外側の暗いところ
 });
 
 // ---------- はじめる ----------

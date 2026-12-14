@@ -133,6 +133,9 @@ async function handle(req, res) {
     return send(res, 404, "not found", "text/plain");
   }
 
+  if (req.method === "DELETE" && (hit = m(/^\/api\/entry\/([\d-]+)$/)) && isDate(hit[1])) {
+    return json(res, await store.remove(hit[1]));
+  }
   if (req.method === "PUT" && (hit = m(/^\/api\/entry\/([\d-]+)$/)) && isDate(hit[1])) {
     return json(res, await store.save(hit[1], JSON.parse(await readBody(req, 5e6))));
   }
