@@ -45,7 +45,7 @@ const related = diary.related(entry.id, [prev?.id, next?.id].filter((id) => id !
 
 <SiteLayout
   title={`${entry.data.title}｜${chapter.name}｜${profile.name}`}
-  description={`${profile.name}（${profile.realName}）の日報。${y}年${m}月${d}日。`}
+  description={`${profile.name}の日報。${y}年${m}月${d}日。`}
 >
   <Fragment slot="head">
     <script is:inline>
