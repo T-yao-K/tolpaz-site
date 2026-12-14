@@ -1,0 +1,29 @@
+---
+// 日報の一日を表す札。サムネ（frontmatter の thumbnail、なければ本文の最初の画像）と日付と題。
+// 画像のない日は、日付と題だけの札にする。
+import { Image } from "astro:assets";
+import { thumbnailOf, type DiaryEntry } from "../lib/diary";
+
+interface Props {
+  entry: DiaryEntry;
+}
+
+const { entry } = Astro.props;
+const thumbnail = await thumbnailOf(entry);
+---
+
+<li class:list={["d-card", !thumbnail && "is-fuda"]}>
+  <a href={`/diary/${entry.id}/`}>
+    {
+      thumbnail && (
+        <span class="d-card-thumb">
+          <Image src={thumbnail} alt="" width={480} height={360} fit="cover" quality={60} loading="lazy" decoding="async" />
+        </span>
+      )
+    }
+    <span class="d-card-text">
+      <time class="d-card-date num" datetime={entry.id}>{entry.id.replaceAll("-", ".")}</time>
+      <span class="d-card-title">{entry.data.title}</span>
+    </span>
+  </a>
+</li>

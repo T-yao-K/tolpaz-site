@@ -25,15 +25,23 @@ const works = defineCollection({
   }),
 });
 
+// 日報。id はファイル名の YYYY-MM-DD。
+// 2026-10-03 までの分は scripts/sync-diary.mjs が vault から写した。それより後は、この場所に直接書く。
 const diary = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/diary' }),
-  schema: z.object({
-    title: z.string(),
-    date: z.coerce.date(),
-    summary: z.string().optional(),
-    tags: z.array(z.string()).optional(),
-    draft: z.boolean().default(false),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      date: z.coerce.date(),
+      // 取り込みのときに AI が書いた要約。頁には出さない（2026-12-14 に本人が決めた）
+      summary: z.string().optional(),
+      // 頁は使っていない。つながり（関連ページ）は、本文の [[語]] と辞書（src/data/diary-terms.json）で作る
+      tags: z.array(z.string()).optional(),
+      // 札のサムネに使う画像（この .md からの相対パス）。省くと、本文の最初の画像を使う。それもなければ日付と題の札
+      thumbnail: image().optional(),
+      // true にすると、その日は頁にも一覧にも出ない（書きかけを置いておける）
+      draft: z.boolean().default(false),
+    }),
 });
 
 export const collections = { works, diary };

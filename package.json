@@ -9,7 +9,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "write": "node editor/server.mjs",
+    "write:try": "node editor/server.mjs --no-push"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.18",
@@ -17,5 +19,8 @@
     "@tailwindcss/vite": "^4.3.0",
     "astro": "^6.3.7",
     "tailwindcss": "^4.3.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.5"
   }
 }

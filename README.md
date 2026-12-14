@@ -9,7 +9,7 @@ Toya Okabe (T-yao-K / ToLpaz) の個人サイト。
 
 トップページ（`/`）は、ポートフォリオの整備中に出す形になっている。見た目は試作C第二版（vault の `site/prototype/tolpaz-c-v2.html`）。上から、暦 → ポスター（和時計と名前）→ 號外 → 目次 → 奥付 の順に並ぶ。
 
-- 出している中身は、名前、一行、「現在ポートフォリオサイト整備中です！」、GitHub と X へのリンク、章の目次（「弐 これまで」だけ `/works/` へ行ける。ほかは「準備中」）、一番下の「Toya Okabe」だけ
+- 出している中身は、名前、一行、「現在ポートフォリオサイト整備中です！」、GitHub と X へのリンク、章の目次（「弐 これまで」は `/works/`、「参 日報」は `/diary/` へ行ける。ほかは「準備中」）、一番下の「Toya Okabe」だけ
 - 文と事実は [`src/data/entrance.ts`](./src/data/entrance.ts) にまとめてある。トップが使うのは `profile`・`notice`・`pending`・`chapters`・`ticker`・`contacts`。`puppet` と `works`（前の入口の Make with Puppet と実績5つ）は、トップには出さずに残してある
 - 部品は `src/components/`：`Dial.astro`（和時計。十二支の文字盤、日輪、飛空船の影絵、すやり霞、中心のアイコン、章の刻）、`Ticker.astro`（號外）。ページは `src/pages/index.astro`
 - 見た目は [`src/styles/portfolio.css`](./src/styles/portfolio.css)、動きは [`src/scripts/portfolio.ts`](./src/scripts/portfolio.ts)。色と書体の正は [`src/styles/site.css`](./src/styles/site.css) の `@theme`、枠は [`src/layouts/SiteLayout.astro`](./src/layouts/SiteLayout.astro)
@@ -17,9 +17,18 @@ Toya Okabe (T-yao-K / ToLpaz) の個人サイト。
 - 隠し要素：丑の刻（午前1時〜3時）か、`#ura`・`#ushimitsu` で開いたときだけ「裏の頁」が開く。中身は準備中
 - 地の色は墨だけで組んである。`SiteLayout` の `ground="paper"`（白地）は、いまのトップでは確かめていない
 - アイコンは `src/assets/` に置き、ビルドのときに WebP が作られる
-- 雛形の about・works・diary・RSS は、サンプルの中身のままなのでビルドから外してある。`src/pages/` で名前の先頭に `_` を付けた（`_about.astro`、`_works/`、`_diary/`、`_rss.xml.ts`）。`_` を外すと元の URL に戻る。見た目は雛形のまま（`BaseLayout.astro` と `global.css`）なので、戻すときは `SiteLayout.astro` に載せ替える
+- 雛形の about・works・RSS は、サンプルの中身のままなのでビルドから外してある。`src/pages/` で名前の先頭に `_` を付けた（`_about.astro`、`_works/`、`_rss.xml.ts`）。`_` を外すと元の URL に戻る。見た目は雛形のまま（`BaseLayout.astro` と `global.css`）なので、戻すときは `SiteLayout.astro` に載せ替える
 - 「これまで」（`/works/`）ができた。所属と年表（2024〜2026）が主で、代表作は見出しと「準備中」だけ。頁は [`src/pages/works.astro`](./src/pages/works.astro)、見た目は [`src/styles/works.css`](./src/styles/works.css)（共通の部品は `portfolio.css` のものを使う）
 - 「これまで」の事実は [`src/data/works.ts`](./src/data/works.ts) にまとめてある（`affiliations`・`timeline`・`kinds`）。元は GitHub プロフィールの README と vault の `site/実績一覧.md`。行を足すときはここだけを直す。年表の種類の絞り込みは CSS だけで動き、script がなくても全部読める
+- 「日報」（`/diary/`）ができた（仮の見え方）。2024-12-09 〜 2026-10-03 の 265 日分と画像 155 個を vault から写してある
+  - 一覧は [`src/pages/diary/index.astro`](./src/pages/diary/index.astro)。章番号「参」と「日報」、「不定期更新」。年と月でまとめた新しい順で、各行は日付と題だけ。上（パソコンでは左）の升目から年と月へ飛べる
+  - 一日の頁は [`src/pages/diary/[slug].astro`](./src/pages/diary/[slug].astro)（`/diary/YYYY-MM-DD/`）。題・日付・本文と、前の日・次の日・一覧への行き先、その下に「関連ページ」（同じ言葉でつながる日の札）
+  - 言葉の頁は [`src/pages/diary/t/[term].astro`](./src/pages/diary/t/[term].astro)（`/diary/t/<語>/`）。その言葉が出てくる日を、新しい順に札で並べる。仕組みは下の「日報のつながり」
+  - 見た目は [`src/styles/diary.css`](./src/styles/diary.css)。頁の頭と上の帯は `works.css`、矢絣と奥付は `portfolio.css` のものを使っている。本文は 17px・行間 2・一行 38 字ほど
+  - 日報の中身は `src/content/diary/YYYY-MM-DD.md`、画像は `src/assets/diary/YYYY-MM-DD/`。足し方と、vault から写すスクリプトの回し方は、下の「日報 (Diary)」
+  - 要約（frontmatter の `summary`）は頁に出していない。`thumbnail` は札のサムネに使う。`tags` は頁が使っていない（つながりは `[[語]]` と辞書で作る）
+  - Markdown の設定（[`astro.config.mjs`](./astro.config.mjs)）：段落の中の改行は改行として出す（[`src/plugins/remark-breaks.mjs`](./src/plugins/remark-breaks.mjs)）。引用符や「...」を別の字に替えない（`smartypants: false`）
+  - 動画 13 本と Discord の画像 2 枚は落とせず、本文から外してある。一覧は [`scripts/diary-missing.json`](./scripts/diary-missing.json)
 - 章に頁ができたら、`entrance.ts` の `chapters` のその章に `href` を足す。目次の「準備中」がその頁へのリンクに替わる
 - 独自ドメインをつないだら、`astro.config.mjs` の `site` をそのドメインに替える（canonical と OGP の URL に使われる）
 
@@ -39,12 +48,24 @@ src/
 ├── content/
 │   ├── works/    # 実績の Markdown
 │   └── diary/    # 日報の Markdown
-├── assets/       # ビルドで最適化する画像
+├── assets/       # ビルドで最適化する画像（日報の画像は assets/diary/YYYY-MM-DD/）
 ├── components/   # Astro コンポーネント
-├── data/         # 入口に出す文と事実
+├── data/         # 入口に出す文と事実、日報の言葉の辞書（diary-terms.json）
 ├── layouts/      # SiteLayout（今の見た目）、BaseLayout（雛形）
+├── lib/          # 日報のつながりの計算（diary.ts、diary-terms.ts）
 ├── pages/        # ルーティング（先頭が _ のものはビルドされない）
+├── plugins/      # Markdown の出し方を変える部品
 └── styles/       # site.css（今の見た目）、global.css（雛形）
+scripts/
+├── sync-diary.mjs       # vault の日報を src/content/diary/ へ写す
+└── diary-missing.json   # 写すときに落とせなかった画像と動画の一覧
+editor/                  # 日報を書いて公開する、手元のエディタ（npm run write）
+├── server.mjs           # 画面と API の受け口
+├── store-local.mjs      # 保存と公開（ファイルに書く・git に入れる）。ここだけがファイルと git に触る
+├── entry.mjs            # frontmatter の読み書き
+├── image.mjs            # 画像を WebP に縮める
+├── render.mjs           # プレビューの変換（サイトと同じ）
+└── public/              # 画面
 ```
 
 スキーマ定義は [`src/content.config.ts`](./src/content.config.ts) を参照。
@@ -56,9 +77,10 @@ npm install           # 初回のみ
 npm run dev           # 開発サーバ起動 ( http://localhost:4321 )
 npm run build         # 本番ビルド ( dist/ に出力 )
 npm run preview       # 本番ビルドのプレビュー
+npm run write         # 日報のエディタを立ち上げる ( http://localhost:4400 )
 ```
 
-`draft: true` を frontmatter に書くと、その記事は本番ビルドから除外される。
+`draft: true` を frontmatter に書くと、その記事は本番ビルドから除外される（日報は、頁にも一覧にも出ない）。
 
 ## コンテンツの追加方法
 
@@ -86,19 +108,89 @@ draft: false
 
 ### 日報 (Diary)
 
-`src/content/diary/` 配下に `YYYY-MM-DD.md` のファイル名で追加する。
+`src/content/diary/` 配下に `YYYY-MM-DD.md` のファイル名で追加する。ファイル名がそのまま URL（`/diary/YYYY-MM-DD/`）と日付になる。
 
 ```markdown
 ---
+date: 2026-12-14
 title: "今日のタイトル"
-date: 2026-05-25
-summary: "1行サマリ"
 tags: ["メモ"]
+thumbnail: ../../assets/diary/2026-12-14/photo.webp
 draft: false
 ---
 
 本文。
+
+![](../../assets/diary/2026-12-14/photo.webp)
 ```
+
+- 要るのは `date` と `title` だけ。`summary`・`tags`・`thumbnail`・`draft` は省ける
+- 画像は `src/assets/diary/YYYY-MM-DD/` に置き、本文からは `../../assets/diary/YYYY-MM-DD/名前` で指す。ビルドのときに最適化される
+- 段落の中の改行は、そのまま改行として出る
+- ほかの日へのリンクは `[2026/12/13 題](/diary/2026-12-13/)`
+- 言葉でつなぐときは `[[語]]`。下の「日報のつながり」
+
+#### 日報のつながり
+
+同じ言葉が出てくる日どうしをつなぐ。ビルドのときに計算する（[`src/lib/diary.ts`](./src/lib/diary.ts)）。
+
+- ある日の「つながる言葉」は二つ。本文に書いた `[[語]]` と、本文と題に出てくる辞書の言葉
+- 辞書は [`src/data/diary-terms.json`](./src/data/diary-terms.json)。言葉を並べただけの配列で、足すときは一行足す。辞書の言葉は、`[[ ]]` を付けていない昔の日報でもつながる。入れるのは活動を表す固有の言葉（団体、催し、作品、道具）。どの日にも出てこない言葉は、頁ができないだけで害はない
+- 書き方の違いは同じ言葉として扱う：大文字と小文字、空白、「.」「・」（XRkaigi と XR Kaigi、Iwaken Lab と Iwaken Lab.）。略し方が違うものは、別名として [`src/data/diary-term-aliases.json`](./src/data/diary-term-aliases.json) に「辞書の言葉: [別名, …]」と書く（C4Y → Code for Yamaguchi）。`[[C4Y]]` と書いても同じ頁につながる
+- 大文字と数字だけの 4 字までの言葉（PNG、LT、MD など）は、大文字で書いたときだけ当たる。英数字の言葉は、英単語の途中には当たらない
+- 辞書にない言葉を `[[語]]` と書くと、その言葉の頁ができ、同じ `[[語]]` を書いた日どうしがつながる。昔の日報の同じ言葉も拾いたいときは、辞書に足す
+- 本文では、`[[語]]` は書いた数だけリンクになる（実線）。辞書の言葉は、その日の最初の一回だけリンクになる（点線）。見出しの中、リンクの中、コードの中には付けない
+- 「## 明日以降」の節では、辞書の言葉を探さない（何日も持ち越すやること一覧なので、入れると同じ予定が並ぶ日が全部つながる）。`[[語]]` と書けばつながる。節の名前は `src/lib/diary.ts` の `QUIET_SECTIONS`
+- 関連ページ（一日の頁の下）：その日の言葉を、出てくる日の少ない順に 3 つまで選び、言葉ごとに、日付の近い日を 4 日まで並べる。同じ日は一度しか出さず、前後の日は出さない。残りの言葉は、言葉の札だけを下に並べる。数は `src/lib/diary.ts` の `MAX_GROUPS` と `MAX_CARDS`
+- 札のサムネは、frontmatter の `thumbnail`、なければ本文の最初の画像（幅 480px・高さ 360px に切り出す）。どちらもなければ、日付と題の札になる（[`src/components/DiaryCard.astro`](./src/components/DiaryCard.astro)）
+- 言葉の頁の URL は、空白を `_` に替え、フォルダ名に使えない字を外したもの（Iwaken Lab. → `/diary/t/Iwaken_Lab/`）
+
+#### エディタで書く
+
+日報を書いて公開するための、手元のエディタがある（[`editor/`](./editor/)）。AI も外のサービスも通さない。
+
+```bash
+npm run write        # エディタが立ち上がり、ブラウザで開く（http://localhost:4400/）。止めるときは Ctrl+C
+npm run write:try    # 同じ。ただし「公開」は commit までで、push しない（試すとき用）
+```
+
+- 開くと今日の日付になっている。日付の欄で別の日に替えられる。既にある日は「一覧」から開いて直せる
+- 左に題と本文（Markdown）、右にプレビュー。スマホの幅では「書く」「見る」のタブで切り替える。プレビューは、サイトと同じ変換（`astro.config.mjs` の設定）と同じ `diary.css` で出している
+- 画像は、本文に貼り付ける（クリップボード）、落とす（ドラッグ＆ドロップ）、「画像」から選ぶ、のどれでも入る。WebP に縮めて（設定は `sync-diary.mjs` と同じ）`src/assets/diary/YYYY-MM-DD/` に置き、本文の今の位置に `![](…)` を挿す
+- リンクは `[[語]]` と書く。`[[` を打つと候補（これまでの日報と今の本文にある語、`src/data/diary-terms.json` の語）が出て、Enter で選べる
+- 「保存」（Ctrl+S）で `src/content/diary/YYYY-MM-DD.md` に書く。「下書き」に印を付けると `draft: true` になる。エディタが知らない frontmatter（`summary` など）はそのまま残す。何も変えずに保存したときは、ファイルを書き換えない
+- 保存する前の書きかけは、ブラウザが日付ごとに控えている。閉じても、ほかの日へ移っても残る。既にある日は、「戻す」で保存してある中身に戻せる
+- 「公開」で、その日の `.md` と、そこから指している画像だけを commit して（「日報 YYYY-MM-DD を書いた」、直したときは「直した」）、今のブランチを push する。`main` にいれば、そのままサイトに出る。下書きのままでは公開できない
+
+#### エディタをネットに置くとき（まだやっていない）
+
+スマホから書けるように、あとで Cloudflare に置く。ファイルと git に触るのは [`editor/store-local.mjs`](./editor/store-local.mjs) だけにしてあるので、ここを差し替える。
+
+- `store-local.mjs` と同じ形（`list`・`read`・`save`・`putImage`・`readImage`・`terms`・`publish`・`info`）で、GitHub の API でこのリポジトリを読み書きする store を作る。frontmatter の読み書き（`entry.mjs`）は、そのまま使える
+- `server.mjs`（受け口）を Cloudflare の Worker に載せ替え、`createLocalStore` を新しい store に替える。画面（`editor/public/`）は API を叩くだけなので、変えない
+- 画像を縮める `sharp` は Worker では動かない。縮めるのをブラウザの側に移すか、GitHub Actions に任せる
+- GitHub の API では、保存がそのまま commit になる。「保存」と「公開」をどう分けるか（下書きのまま commit する、など）は、そのとき決める
+- 入れるのは本人だけにする（Cloudflare Access）。GitHub のトークンは Worker の secret に置き、リポジトリには入れない
+
+#### vault の日報を写す
+
+2026-10-03 までの日報は、vault（`ToLpaz-Life/daily/YYYY/MM/YYYY-MM-DD.md`）から写したもの。写すスクリプトは [`scripts/sync-diary.mjs`](./scripts/sync-diary.mjs)。
+
+```bash
+node scripts/sync-diary.mjs                                   # サイトにまだない日だけを足す
+node scripts/sync-diary.mjs --force --date 2026-10-02         # その日だけ、vault の中身で上書きする
+node scripts/sync-diary.mjs --force                           # vault にある日を全部、vault の中身で上書きする
+node scripts/sync-diary.mjs D:/vault/daily --attachments D:/vault/attachments   # vault の場所を変える
+```
+
+- vault の場所の既定は、このリポジトリの隣の `../ToLpaz-Life/daily`。vault は読むだけで、書き換えない
+- **足すだけで、消さない。** サイトに既にある日は触らない。サイトに直接書いた日報（vault にない日）も、手で直した中身も、そのまま残る
+- 既にある日を上書きするのは `--force` を付けたときだけ。上書きすると、その日にサイトの側で直した中身は消えるので、`git diff` で確かめてからコミットする。`--date` は何度でも書ける
+- 画像は落として WebP に直し（幅 1600px・高さ 2400px まで）、`src/assets/diary/` に置く。元のままだと全部で 420MB を超えるため。落とし済みの画像は落とし直さない
+- 落とせなかった画像と動画は本文から外し、日付と URL を `scripts/diary-missing.json` に残す
+- 題のすぐ下の要約は本文に入れず、frontmatter の `summary` に入れる。「前回: 日付 題」など日報どうしの参照は、その日の頁へのリンクにする。中身のない見出し（空の「明日以降」など）は外す
+- Scrapbox の記法のまま vault に置かれている日（1行目が `YYYY/M/D 題`）は、機械で見出しと段落に直して写す。vault の側で整形し直したら、`--force --date` でその日を写し直す
+- 動画（Scrapbox の `.mp4`）は、Scrapbox が外からの取得を断るので落とせない。ブラウザで保存して `public/media/diary/YYYY-MM-DD/<ファイルの id>.mp4` に置き、`--force --date` でその日を写し直すと、本文に埋め込まれる（Cloudflare Pages に置けるのは1ファイル 25MB まで）
 
 ## デプロイ
 

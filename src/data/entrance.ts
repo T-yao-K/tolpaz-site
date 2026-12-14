@@ -27,7 +27,7 @@ export interface Chapter {
 export const chapters: Chapter[] = [
   { id: "world", no: "壱", name: "異世界" },
   { id: "works", no: "弐", name: "これまで", href: "/works/" },
-  { id: "atelier", no: "参", name: "工房日誌" },
+  { id: "diary", no: "参", name: "日報", href: "/diary/" },
   { id: "writing", no: "肆", name: "発信" },
   { id: "contact", no: "伍", name: "ご依頼" },
 ];

@@ -1,0 +1,131 @@
+---
+// 「日報」の一覧（/diary/）。年と月でまとめ、新しい順に、日付と題だけを並べる。
+// 日報は src/content/diary/ の Markdown。2026-10-03 までは vault から写したもの（scripts/sync-diary.mjs）。
+import { getCollection } from "astro:content";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { profile, chapters } from "../../data/entrance";
+import "../../styles/portfolio.css";
+import "../../styles/works.css";
+import "../../styles/diary.css";
+
+const chapter = chapters.find((c) => c.id === "diary")!;
+
+// id はファイル名の YYYY-MM-DD。日付はこれから読む（時差で日がずれないように）
+const entries = (await getCollection("diary", ({ data }) => !data.draft)).sort((a, b) => b.id.localeCompare(a.id));
+
+type Entry = (typeof entries)[number];
+const years: { year: string; months: { month: string; entries: Entry[] }[] }[] = [];
+for (const e of entries) {
+  const [year, month] = e.id.split("-");
+  let y = years.at(-1);
+  if (y?.year !== year) years.push((y = { year, months: [] }));
+  let m = y.months.at(-1);
+  if (m?.month !== month) y.months.push((m = { month, entries: [] }));
+  m.entries.push(e);
+}
+const twelve = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
+---
+
+<SiteLayout
+  title={`${chapter.name}｜${profile.name}`}
+  description={`${profile.name}（${profile.realName}）の日報。${years.at(-1)!.year}年から。`}
+>
+  <Fragment slot="head">
+    <script is:inline>
+      // トップの「動きを減らす」で選んだ設定を、この頁でも守る
+      (function () {
+        try {
+          if (localStorage.getItem("tolpaz-motion") === "reduce") document.documentElement.setAttribute("data-motion", "reduce");
+        } catch (e) {}
+      })();
+    </script>
+  </Fragment>
+
+  <a class="skip" href="#main">本文へ</a>
+
+  <header class="masthead wrap">
+    <div class="mast-strip">
+      <a class="home" href="/">{profile.name}</a>
+    </div>
+  </header>
+
+  <main id="main" class="d-readable">
+    <div class="w-head wrap">
+      <span class="w-no" aria-hidden="true">{chapter.no}</span>
+      <h1 class="w-title">{chapter.name}</h1>
+      <p class="d-fuki">不定期更新</p>
+    </div>
+    <div class="yagasuri" aria-hidden="true"></div>
+
+    <div class="d-cols wrap">
+      <nav class="d-jump" aria-label="年と月">
+        {
+          years.map((y) => (
+            <div class="d-jump-year">
+              <a class="num" href={`#y${y.year}`}>
+                {y.year}
+              </a>
+              <ol class="d-months">
+                {twelve.map((mm) => (
+                  <li>
+                    {y.months.some((m) => m.month === mm) ? (
+                      <a class="num" href={`#m${y.year}-${mm}`} aria-label={`${y.year}年${Number(mm)}月`}>
+                        {Number(mm)}
+                      </a>
+                    ) : (
+                      <span class="num" aria-hidden="true">
+                        {Number(mm)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))
+        }
+      </nav>
+
+      <div class="d-list">
+        {
+          years.map((y) => (
+            <section class="nen" id={`y${y.year}`} aria-labelledby={`y${y.year}-title`}>
+              <h2 class="nen-year num" id={`y${y.year}-title`}>
+                {y.year}
+              </h2>
+              {y.months.map((m) => (
+                <section class="d-tsuki" id={`m${y.year}-${m.month}`} aria-labelledby={`m${y.year}-${m.month}-title`}>
+                  <h3 class="d-tsuki-title" id={`m${y.year}-${m.month}-title`}>
+                    <span class="num">{Number(m.month)}</span>月
+                  </h3>
+                  <ol class="d-rows">
+                    {m.entries.map((e) => (
+                      <li class="d-row">
+                        <time class="d-row-date num" datetime={e.id}>
+                          {e.id.slice(5).replace("-", ".")}
+                        </time>
+                        <a class="d-row-title" href={`/diary/${e.id}/`}>
+                          {e.data.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </section>
+          ))
+        }
+      </div>
+    </div>
+  </main>
+
+  <footer class="colophon">
+    <div class="yagasuri" aria-hidden="true"></div>
+    <div class="wrap col-inner">
+      <p class="foot-logo" aria-hidden="true">{profile.name}</p>
+      <div class="foot-row">
+        <a class="small-btn" href="/#yokoku-title">目次へ</a>
+      </div>
+      <p class="foot-name">{profile.realName}</p>
+    </div>
+  </footer>
+</SiteLayout>

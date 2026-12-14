@@ -1,0 +1,166 @@
+---
+// 一日の日報（/diary/YYYY-MM-DD/）。題・日付・本文と、前の日・次の日・一覧への行き先、その下に関連ページ。
+// 要約（frontmatter の summary）は頁に出さない。
+// 関連ページは、同じ言葉（本文の [[語]] と辞書の言葉）でつながる日。計算は src/lib/diary.ts。
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import DiaryBody from "../../components/DiaryBody.astro";
+import DiaryCard from "../../components/DiaryCard.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { profile, chapters } from "../../data/entrance";
+import { getDiary } from "../../lib/diary";
+import { termHref } from "../../lib/diary-terms";
+import "../../styles/portfolio.css";
+import "../../styles/works.css";
+import "../../styles/diary.css";
+
+export async function getStaticPaths() {
+  const all = (await getCollection("diary", ({ data }) => !data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+  return all.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, prev: all[i - 1] ?? null, next: all[i + 1] ?? null },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<"diary">;
+  prev: CollectionEntry<"diary"> | null;
+  next: CollectionEntry<"diary"> | null;
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const chapter = chapters.find((c) => c.id === "diary")!;
+
+// id はファイル名の YYYY-MM-DD。日付はこれから読む（時差で日がずれないように）
+const [y, m, d] = entry.id.split("-").map(Number);
+const dots = (id: string) => id.replaceAll("-", ".");
+const yobi = "日月火水木金土"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+const listHref = `/diary/#m${entry.id.slice(0, 7)}`;
+
+// 前後の日は、すぐ上の「前の日・次の日」で行けるので、関連ページからは外す
+const diary = await getDiary();
+const related = diary.related(entry.id, [prev?.id, next?.id].filter((id) => id !== undefined));
+---
+
+<SiteLayout
+  title={`${entry.data.title}｜${chapter.name}｜${profile.name}`}
+  description={`${profile.name}（${profile.realName}）の日報。${y}年${m}月${d}日。`}
+>
+  <Fragment slot="head">
+    <script is:inline>
+      // トップの「動きを減らす」で選んだ設定を、この頁でも守る
+      (function () {
+        try {
+          if (localStorage.getItem("tolpaz-motion") === "reduce") document.documentElement.setAttribute("data-motion", "reduce");
+        } catch (e) {}
+      })();
+    </script>
+  </Fragment>
+
+  <a class="skip" href="#main">本文へ</a>
+
+  <header class="masthead wrap">
+    <div class="mast-strip">
+      <a class="home" href="/">{profile.name}</a>
+    </div>
+  </header>
+
+  <main id="main" class="d-readable">
+    <article>
+      <header class="d-head d-col">
+        <a class="d-back" href={listHref}>
+          <span class="d-back-no" aria-hidden="true">{chapter.no}</span>{chapter.name}
+        </a>
+        <time class="d-day num" datetime={entry.id}>
+          {dots(entry.id)}<span class="d-yobi">{yobi}</span>
+        </time>
+        <h1 class="d-title">{entry.data.title}</h1>
+      </header>
+      <div class="yagasuri" aria-hidden="true"></div>
+      <div class="d-body d-col">
+        <DiaryBody>
+          <Content />
+        </DiaryBody>
+      </div>
+    </article>
+
+    <div class="d-col">
+      <nav class="d-nav" aria-label="前後の日">
+        {
+          prev ? (
+            <a class="d-nav-day d-nav-prev" href={`/diary/${prev.id}/`} rel="prev" aria-label={`前の日 ${dots(prev.id)} ${prev.data.title}`}>
+              <span class="d-nav-date num">
+                <span class="arr" aria-hidden="true">←</span>
+                {dots(prev.id)}
+              </span>
+              <span class="d-nav-title">{prev.data.title}</span>
+            </a>
+          ) : (
+            <span class="d-nav-day d-nav-prev" />
+          )
+        }
+        <a class="d-nav-list" href={listHref}>一覧</a>
+        {
+          next ? (
+            <a class="d-nav-day d-nav-next" href={`/diary/${next.id}/`} rel="next" aria-label={`次の日 ${dots(next.id)} ${next.data.title}`}>
+              <span class="d-nav-date num">
+                {dots(next.id)}
+                <span class="arr" aria-hidden="true">→</span>
+              </span>
+              <span class="d-nav-title">{next.data.title}</span>
+            </a>
+          ) : (
+            <span class="d-nav-day d-nav-next" />
+          )
+        }
+      </nav>
+
+      {
+        related.groups.length + related.rest.length > 0 && (
+          <section class="d-rel" aria-labelledby="d-rel-title">
+            <h2 class="d-rel-title" id="d-rel-title">
+              関連ページ
+            </h2>
+            {related.groups.map((g) => (
+              <div class="d-rel-group">
+                <a class="d-word-chip" href={termHref(g.term)}>
+                  {g.term.name}
+                  <span class="num">{g.term.days.length}</span>
+                </a>
+                <ol class="d-cards">
+                  {g.entries.map((e) => (
+                    <DiaryCard entry={e} />
+                  ))}
+                </ol>
+              </div>
+            ))}
+            {related.rest.length > 0 && (
+              <ul class="d-rel-rest">
+                {related.rest.map((t) => (
+                  <li>
+                    <a class="d-word-chip" href={termHref(t)}>
+                      {t.name}
+                      <span class="num">{t.days.length}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      }
+    </div>
+  </main>
+
+  <footer class="colophon">
+    <div class="yagasuri" aria-hidden="true"></div>
+    <div class="wrap col-inner">
+      <p class="foot-logo" aria-hidden="true">{profile.name}</p>
+      <div class="foot-row">
+        <a class="small-btn" href="/#yokoku-title">目次へ</a>
+      </div>
+      <p class="foot-name">{profile.realName}</p>
+    </div>
+  </footer>
+</SiteLayout>

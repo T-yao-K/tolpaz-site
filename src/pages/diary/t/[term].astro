@@ -1,0 +1,95 @@
+---
+// 言葉の頁（/diary/t/<語>/）。その言葉が出てくる日を、新しい順に札で並べる。
+// 言葉は、本文に書いた [[語]] と、辞書（src/data/diary-terms.json）の言葉。計算は src/lib/diary.ts。
+import DiaryCard from "../../../components/DiaryCard.astro";
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import { profile, chapters } from "../../../data/entrance";
+import { getDiary, type TermPage } from "../../../lib/diary";
+import "../../../styles/portfolio.css";
+import "../../../styles/works.css";
+import "../../../styles/diary.css";
+
+export async function getStaticPaths() {
+  const diary = await getDiary();
+  return diary.terms.map((term) => ({ params: { term: term.slug }, props: { term } }));
+}
+
+interface Props {
+  term: TermPage;
+}
+
+const { term } = Astro.props;
+const diary = await getDiary();
+const chapter = chapters.find((c) => c.id === "diary")!;
+
+const years: { year: string; days: string[] }[] = [];
+for (const day of term.days) {
+  const year = day.slice(0, 4);
+  if (years.at(-1)?.year !== year) years.push({ year, days: [] });
+  years.at(-1)!.days.push(day);
+}
+---
+
+<SiteLayout
+  title={`${term.name}｜${chapter.name}｜${profile.name}`}
+  description={`${profile.name}（${profile.realName}）の日報のうち、「${term.name}」が出てくる ${term.days.length} 日。`}
+>
+  <Fragment slot="head">
+    <script is:inline>
+      // トップの「動きを減らす」で選んだ設定を、この頁でも守る
+      (function () {
+        try {
+          if (localStorage.getItem("tolpaz-motion") === "reduce") document.documentElement.setAttribute("data-motion", "reduce");
+        } catch (e) {}
+      })();
+    </script>
+  </Fragment>
+
+  <a class="skip" href="#main">本文へ</a>
+
+  <header class="masthead wrap">
+    <div class="mast-strip">
+      <a class="home" href="/">{profile.name}</a>
+    </div>
+  </header>
+
+  <main id="main" class="d-readable">
+    <header class="d-head d-word-head wrap">
+      <a class="d-back" href="/diary/">
+        <span class="d-back-no" aria-hidden="true">{chapter.no}</span>{chapter.name}
+      </a>
+      <h1 class="d-title d-word">
+        {term.name}<span class="d-word-count"><span class="num">{term.days.length}</span>日</span>
+      </h1>
+    </header>
+    <div class="yagasuri" aria-hidden="true"></div>
+
+    <div class="wrap d-word-list">
+      {
+        years.map((y) => (
+          <section class="nen" aria-labelledby={`y${y.year}-title`}>
+            <h2 class="nen-year num" id={`y${y.year}-title`}>
+              {y.year}
+            </h2>
+            <ol class="d-cards d-cards-wide">
+              {y.days.map((day) => (
+                <DiaryCard entry={diary.byId.get(day)!} />
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+  </main>
+
+  <footer class="colophon">
+    <div class="yagasuri" aria-hidden="true"></div>
+    <div class="wrap col-inner">
+      <p class="foot-logo" aria-hidden="true">{profile.name}</p>
+      <div class="foot-row">
+        <a class="small-btn" href="/#yokoku-title">目次へ</a>
+      </div>
+      <p class="foot-name">{profile.realName}</p>
+    </div>
+  </footer>
+</SiteLayout>

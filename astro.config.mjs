@@ -2,6 +2,8 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+import { remarkBreaks } from './src/plugins/remark-breaks.mjs';
+import { remarkYoutube } from './src/plugins/remark-youtube.mjs';
 
 export default defineConfig({
   site: 'https://tolpaz.com',
@@ -11,6 +13,9 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   markdown: {
+    // 日報は書いたままを出す。引用符や「...」を別の字に替えない。段落の中の改行は改行として出す
+    smartypants: false,
+    remarkPlugins: [remarkBreaks, remarkYoutube],
     shikiConfig: {
       theme: 'github-dark',
       wrap: true,
