@@ -142,8 +142,9 @@ export function getDiary(): Promise<Diary> {
   return (cache ??= load());
 }
 
-/** サムネにする画像。frontmatter の thumbnail、なければ本文の最初の画像。どちらもなければ undefined（札にする） */
+/** サムネにする画像。frontmatter の thumbnail、なければ本文の最初の画像。"icon" と、どちらもないときは undefined（札とアイコン） */
 export async function thumbnailOf(entry: DiaryEntry): Promise<ImageMetadata | undefined> {
+  if (entry.data.thumbnail === "icon") return undefined;
   if (entry.data.thumbnail) return entry.data.thumbnail;
   const m = /!\[[^\]\n]*\]\(\s*<?([^)\s>]+)/.exec(entry.body ?? "");
   const at = m ? m[1].indexOf("/assets/diary/") : -1;

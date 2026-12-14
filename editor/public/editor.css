@@ -417,6 +417,58 @@ video {
   color: var(--color-shiracha);
 }
 
+/* ---------- サムネを選ぶ ---------- */
+.e-thumb {
+  width: min(600px, calc(100vw - 24px));
+  max-width: none;
+  margin: auto;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--color-susutake-2);
+  background: var(--color-sumi-2);
+  color: inherit;
+}
+.e-thumb[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.e-thumb::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.e-thumb .e-list-head {
+  align-items: center;
+  justify-content: space-between;
+}
+.e-thumbs {
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  padding: 12px 16px 16px;
+}
+.e-thumb-opt {
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 2px solid var(--color-susutake-2);
+  background: var(--color-sumi);
+  cursor: pointer;
+  overflow: hidden;
+}
+.e-thumb-opt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.e-thumb-opt[aria-pressed="true"] {
+  border-color: var(--color-shu);
+}
+.e-thumb-opt:hover,
+.e-thumb-opt:focus-visible {
+  border-color: var(--color-tomoshibi);
+  outline: none;
+}
+
 /* ---------- [[ の候補 ---------- */
 .e-terms {
   position: fixed;

@@ -37,8 +37,9 @@ const diary = defineCollection({
       summary: z.string().optional(),
       // 頁は使っていない。つながり（関連ページ）は、本文の [[語]] と辞書（src/data/diary-terms.json）で作る
       tags: z.array(z.string()).optional(),
-      // 札のサムネに使う画像（この .md からの相対パス）。省くと、本文の最初の画像を使う。それもなければ日付と題の札
-      thumbnail: image().optional(),
+      // サムネ（一覧の札とリンクのプレビュー）。この .md からの相対パスの画像か、"icon"（アイコン。札は日付と題だけ）。
+      // 省くと、本文の最初の画像を使う。それもなければアイコン。エディタで公開するときに選ぶ
+      thumbnail: z.union([z.literal("icon"), image()]).optional(),
       // true にすると、その日は頁にも一覧にも出ない（書きかけを置いておける）
       draft: z.boolean().default(false),
     }),

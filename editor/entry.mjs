@@ -1,7 +1,8 @@
 // 日報の .md（frontmatter と本文）を、エディタが扱う形（題・下書き・本文）に読み、書き戻す。
 // ファイルにも git にも触らない。保存先を替えても（store-local → GitHub API）、そのまま使う。
 //
-// 守ること：エディタが知らない frontmatter の行（summary・tags・thumbnail など）は、一字も変えずに残す。
+// 守ること：エディタが知らない frontmatter の行（summary・tags など）は、一字も変えずに残す。
+// thumbnail（サムネ）は、公開のときに選ぶ。空なら本文の最初の画像、"icon" ならアイコン、パスならその画像。
 // 何も変えずに保存したら、ファイルは書き換えない（sameView で見分ける）。
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---(?:\n|$)/;
@@ -14,6 +15,11 @@ export const isDate = (s) => {
   const d = new Date(`${s}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 };
+
+function readThumbnail(fm) {
+  const line = fm.find((l) => /^thumbnail:/.test(l));
+  return line ? line.replace(/^thumbnail:\s*/, "").trim().replace(/^(["'])(.*)\1$/, "$2") : "";
+}
 
 function readTitle(fm) {
   const line = fm.find((l) => /^title:/.test(l));
@@ -40,11 +46,13 @@ export function parseEntry(raw) {
     fm,
     title: readTitle(fm),
     draft: fm.some((l) => /^draft:\s*true\s*$/.test(l)),
+    thumbnail: readThumbnail(fm),
     body: tidyBody(m ? text.slice(m[0].length) : text),
   };
 }
 
-export const sameView = (a, b) => a.title === b.title && !!a.draft === !!b.draft && tidyBody(a.body) === tidyBody(b.body);
+export const sameView = (a, b) =>
+  a.title === b.title && !!a.draft === !!b.draft && (a.thumbnail ?? "") === (b.thumbnail ?? "") && tidyBody(a.body) === tidyBody(b.body);
 
 // prev は、既にあるファイルを parseEntry したもの（新しい日なら null）
 export function serializeEntry(date, view, prev) {
@@ -60,6 +68,14 @@ export function serializeEntry(date, view, prev) {
     else fm[di] = "draft: true";
   } else if (di >= 0 && /^draft:\s*true/.test(fm[di])) {
     fm.splice(di, 1);
+  }
+
+  const thumb = view.thumbnail ?? "";
+  if (thumb !== (prev?.thumbnail ?? "")) {
+    const hi = fm.findIndex((l) => /^thumbnail:/.test(l));
+    if (!thumb) hi >= 0 && fm.splice(hi, 1);
+    else if (hi < 0) fm.push(`thumbnail: ${JSON.stringify(thumb)}`);
+    else fm[hi] = `thumbnail: ${JSON.stringify(thumb)}`;
   }
   return `---\n${fm.join("\n")}\n---\n\n${tidyBody(view.body)}\n`.replaceAll("\n", prev?.eol ?? "\n");
 }

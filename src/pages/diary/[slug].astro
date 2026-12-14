@@ -3,12 +3,13 @@
 // 要約（frontmatter の summary）は頁に出さない。
 // 関連ページは、同じ言葉（本文の [[語]] と辞書の言葉）でつながる日。計算は src/lib/diary.ts。
 import { getCollection, render } from "astro:content";
+import { getImage } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
 import DiaryBody from "../../components/DiaryBody.astro";
 import DiaryCard from "../../components/DiaryCard.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { profile, chapters } from "../../data/entrance";
-import { getDiary } from "../../lib/diary";
+import { getDiary, thumbnailOf } from "../../lib/diary";
 import { termHref } from "../../lib/diary-terms";
 import "../../styles/portfolio.css";
 import "../../styles/works.css";
@@ -41,11 +42,16 @@ const listHref = `/diary/#m${entry.id.slice(0, 7)}`;
 // 前後の日は、すぐ上の「前の日・次の日」で行けるので、関連ページからは外す
 const diary = await getDiary();
 const related = diary.related(entry.id, [prev?.id, next?.id].filter((id) => id !== undefined));
+
+// リンクのプレビューの画像。サムネがあればそれを横長に切って JPEG に（WebP を読めないところがあるので）。なければアイコン
+const thumb = await thumbnailOf(entry);
+const ogImage = thumb ? (await getImage({ src: thumb, width: 1200, height: 630, fit: "cover", format: "jpg", quality: 80 })).src : undefined;
 ---
 
 <SiteLayout
   title={`${entry.data.title}｜${chapter.name}｜${profile.name}`}
   description={`${profile.name}の日報。${y}年${m}月${d}日。`}
+  ogImage={ogImage}
 >
   <Fragment slot="head">
     <script is:inline>

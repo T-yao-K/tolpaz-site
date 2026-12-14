@@ -78,15 +78,21 @@ export function createLocalStore({ repo, push = true }) {
 
     async read(date) {
       const raw = await readOrNull(mdOf(date), "utf8");
-      if (raw === null) return { exists: false, title: "", draft: false, body: "" };
-      const { title, draft, body } = parseEntry(raw);
-      return { exists: true, title, draft, body };
+      if (raw === null) return { exists: false, title: "", draft: false, thumbnail: "", body: "" };
+      const { title, draft, thumbnail, body } = parseEntry(raw);
+      return { exists: true, title, draft, thumbnail, body };
     },
 
     async save(date, view) {
-      const next = { title: String(view.title ?? ""), draft: !!view.draft, body: tidyBody(String(view.body ?? "")) };
       const raw = await readOrNull(mdOf(date), "utf8");
       const prev = raw === null ? null : parseEntry(raw);
+      const next = {
+        title: String(view.title ?? ""),
+        draft: !!view.draft,
+        // 画面がサムネを送ってこなければ、今のままにする
+        thumbnail: String(view.thumbnail ?? prev?.thumbnail ?? ""),
+        body: tidyBody(String(view.body ?? "")),
+      };
       if (!prev && !next.title.trim() && !next.body) throw new UserError("まだ何も書いていない");
       // 何も変わっていなければ書かない（開いて保存しただけで、ファイルが変わらないように）
       if (prev && sameView(prev, next)) return { changed: false };

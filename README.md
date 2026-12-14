@@ -26,7 +26,7 @@ Toya Okabe (T-yao-K / ToLpaz) の個人サイト。
   - 言葉の頁は [`src/pages/diary/t/[term].astro`](./src/pages/diary/t/[term].astro)（`/diary/t/<語>/`）。その言葉が出てくる日を、新しい順に札で並べる。仕組みは下の「日報のつながり」
   - 見た目は [`src/styles/diary.css`](./src/styles/diary.css)。頁の頭と上の帯は `works.css`、矢絣と奥付は `portfolio.css` のものを使っている。本文は 17px・行間 2・一行 38 字ほど
   - 日報の中身は `src/content/diary/YYYY-MM-DD.md`、画像は `src/assets/diary/YYYY-MM-DD/`。足し方と、vault から写すスクリプトの回し方は、下の「日報 (Diary)」
-  - 要約（frontmatter の `summary`）は頁に出していない。`thumbnail` は札のサムネに使う。`tags` は頁が使っていない（つながりは `[[語]]` と辞書で作る）
+  - 要約（frontmatter の `summary`）は頁に出していない。`thumbnail` はサムネ（一覧の札とリンクのプレビュー）。省くと本文の最初の画像、`"icon"` ならアイコン。頁そのものには出さない。`tags` は頁が使っていない（つながりは `[[語]]` と辞書で作る）
   - Markdown の設定（[`astro.config.mjs`](./astro.config.mjs)）：段落の中の改行は改行として出す（[`src/plugins/remark-breaks.mjs`](./src/plugins/remark-breaks.mjs)）。引用符や「...」を別の字に替えない（`smartypants: false`）
   - 動画 13 本と Discord の画像 2 枚は落とせず、本文から外してある。一覧は [`scripts/diary-missing.json`](./scripts/diary-missing.json)
 - 章に頁ができたら、`entrance.ts` の `chapters` のその章に `href` を足す。目次の「準備中」がその頁へのリンクに替わる
@@ -164,6 +164,7 @@ npm run write:try    # 同じ。ただし「公開」は commit までで、push
 - リンクは `[[語]]` と書く。`[[` を打つと候補（これまでの日報と今の本文にある語、`src/data/diary-terms.json` の語）が出て、Enter で選べる
 - 「保存」（Ctrl+S）で `src/content/diary/YYYY-MM-DD.md` に書く。「下書き」に印を付けると `draft: true` になる。エディタが知らない frontmatter（`summary` など）はそのまま残す。何も変えずに保存したときは、ファイルを書き換えない
 - 保存する前の書きかけは、ブラウザが日付ごとに控えている。閉じても、ほかの日へ移っても残る。既にある日は、「戻す」で保存してある中身に戻せる
+- 本文に画像がある日は、「公開」を押すとサムネを選ぶ画面が出る（アイコンと本文の画像）。押すとそのまま公開する。最初の画像を選んだときと画像のない日は、`thumbnail` を書かない
 - 「公開」で、その日の `.md` と、そこから指している画像だけを commit して（「日報 YYYY-MM-DD を書いた」、直したときは「直した」）、今のブランチを push する。`main` にいれば、そのままサイトに出る。下書きのままでは公開できない
 - 起動のときに、GitHub の新しい分を取り込む（`git fetch` と `git pull --ff-only`）。ネットのエディタ（下）で公開した日が、手元にも入る。つながらないときや、手元にまだ push していない commit があって早送りできないときは、その旨を端末に出して、そのまま始まる（そのときは、自分で `git pull --rebase` などで揃える）
 

@@ -48,13 +48,13 @@ test("一覧と候補：公開してある日を出す。二度目は中身を�
 test("保存は KV だけ。別の読み込みで書きかけが出る。GitHub には何も足さない", async () => {
   const { github, kv, store } = setup();
   const before = github.head();
-  assert.deepEqual(await store.read("2026-12-14"), { exists: false, title: "", draft: false, body: "", rev: "" });
+  assert.deepEqual(await store.read("2026-12-14"), { exists: false, title: "", draft: false, thumbnail: "", body: "", rev: "" });
   const saved = await store.save("2026-12-14", { title: "スマホで書いた", draft: false, body: "続きはパソコンで", rev: "" });
   assert.equal(saved.changed, true);
   // 別の端末（同じ KV を見る、別の store）
   const other = createGithubStore({ kv, token: "fake-token", repo: "T-yao-K/tolpaz-site", api: "http://github.test", fetch: github.handle });
   const got = await other.read("2026-12-14");
-  assert.deepEqual({ ...got, rev: "" }, { exists: true, title: "スマホで書いた", draft: false, body: "続きはパソコンで", rev: "" });
+  assert.deepEqual({ ...got, rev: "" }, { exists: true, title: "スマホで書いた", draft: false, thumbnail: "", body: "続きはパソコンで", rev: "" });
   assert.equal(got.rev, saved.rev);
   assert.deepEqual((await other.list())[0], { date: "2026-12-14", title: "スマホで書いた", draft: false, pending: true });
   assert.equal(github.head(), before);
@@ -151,7 +151,7 @@ test("消す → 消した日に出る → 戻す → 書きかけとして戻�
     { filename: "src/assets/diary/2026-10-01/aaaaaaaaaaaa.webp", status: "removed" },
     { filename: "src/content/diary/2026-10-01.md", status: "removed" },
   ]);
-  assert.deepEqual(await store.read("2026-10-01"), { exists: false, title: "", draft: false, body: "", rev: "" });
+  assert.deepEqual(await store.read("2026-10-01"), { exists: false, title: "", draft: false, thumbnail: "", body: "", rev: "" });
   assert.deepEqual(await store.removed(), [{ date: "2026-10-01", title: "一日目" }]);
   assert.deepEqual(kv.data.get("removed:2026-10-01").metadata, { title: "一日目", sha: github.head() });
 

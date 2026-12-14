@@ -33,6 +33,8 @@ const el = {
   showRemoved: $("show-removed"),
   rows: $("rows"),
   terms: $("terms"),
+  thumb: $("thumb"),
+  thumbs: $("thumbs"),
 };
 
 async function api(method, url, body, type) {
@@ -61,6 +63,7 @@ const st = {
   push: true,
   kind: "local", // "web" なら、ネットに置いたエディタ
   terms: [],
+  thumb: "", // サムネ。"" は本文の最初の画像、"icon" はアイコン、パスはその画像。公開のときに選ぶ
 };
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -74,8 +77,8 @@ const yobi = (date) => "日月火水木金土"[new Date(`${date}T00:00:00Z`).get
 
 // 本文は、頭の空行と末尾の空白を落とした形で比べる（サーバーと同じ）
 const tidy = (s) => s.replace(/\r\n?/g, "\n").replace(/^\n+/, "").replace(/\s+$/, "");
-const view = () => ({ title: el.title.value, draft: el.draft.checked, body: tidy(el.body.value) });
-const same = (a, b) => a.title === b.title && a.draft === b.draft && tidy(a.body) === tidy(b.body);
+const view = () => ({ title: el.title.value, draft: el.draft.checked, thumbnail: st.thumb, body: tidy(el.body.value) });
+const same = (a, b) => a.title === b.title && a.draft === b.draft && (a.thumbnail ?? "") === (b.thumbnail ?? "") && tidy(a.body) === tidy(b.body);
 const dirty = () => !same(view(), st.saved);
 
 // 書きかけの控え
@@ -128,13 +131,14 @@ function refresh() {
 // 書き換わるたびに呼ぶ
 function changed() {
   st.note = null;
-  if (dirty()) backup.write(st.date, { title: el.title.value, draft: el.draft.checked, body: el.body.value });
+  if (dirty()) backup.write(st.date, { title: el.title.value, draft: el.draft.checked, thumbnail: st.thumb, body: el.body.value });
   else backup.drop(st.date);
   refresh();
   schedulePreview();
 }
 
 function fill(v) {
+  st.thumb = v.thumbnail ?? "";
   el.title.value = v.title;
   el.draft.checked = v.draft;
   el.body.value = v.body;
@@ -154,7 +158,7 @@ async function starter(date) {
 // carry は、前の日から持ってきた書きかけ（まだファイルのない日どうしを移るとき）
 async function open(date, carry = null) {
   const e = await api("GET", `/api/entry/${date}`);
-  let shown = carry ?? backup.read(date) ?? { title: e.title, draft: e.draft, body: e.body };
+  let shown = carry ?? backup.read(date) ?? { title: e.title, draft: e.draft, thumbnail: e.thumbnail, body: e.body };
   let body = e.body;
   // 本文が空なら書き出しを入れる（題だけ書いた日も）。まだファイルのない日は「ファイルにある中身」として持ち、
   // 触らずにほかの日へ移っても未保存にならないようにする
@@ -165,7 +169,7 @@ async function open(date, carry = null) {
   }
   st.date = date;
   st.exists = e.exists;
-  st.saved = { title: e.title, draft: e.draft, body };
+  st.saved = { title: e.title, draft: e.draft, thumbnail: e.thumbnail ?? "", body };
   st.rev = e.rev;
   fill(shown);
   el.date.value = date;
@@ -202,8 +206,60 @@ async function save() {
   st.note = { text: "保存した", kind: "" };
 }
 
+// 本文にある画像（../../assets/diary/… のもの）を、出てくる順に
+const imagesIn = (body) => [...new Set([...body.matchAll(/!\[[^\]]*\]\((\.\.\/\.\.\/assets\/diary\/[^)\s]+)\)/g)].map((m) => m[1]))];
+
+// サムネを選ぶ。押したものを返す。選ばずに閉じたら null
+function pickThumb(images) {
+  const now = st.thumb === "icon" ? "icon" : images.includes(st.thumb) ? st.thumb : images[0];
+  const choices = [{ value: "icon", src: "/icon-512.png", label: "アイコン" }, ...images.map((p, i) => ({ value: p, src: p.slice("../..".length), label: `画像 ${i + 1}` }))];
+  el.thumbs.replaceChildren(
+    ...choices.map((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "e-thumb-opt";
+      b.dataset.value = c.value;
+      b.setAttribute("aria-pressed", String(c.value === now));
+      b.setAttribute("aria-label", c.label);
+      const img = document.createElement("img");
+      img.src = c.src;
+      img.alt = "";
+      img.loading = "lazy";
+      b.append(img);
+      return b;
+    }),
+  );
+  return new Promise((resolve) => {
+    let picked = null;
+    const onClick = (e) => {
+      const b = e.target.closest(".e-thumb-opt");
+      if (!b) return void (e.target === el.thumb && el.thumb.close()); // 外側の暗いところ
+      picked = b.dataset.value;
+      el.thumb.close();
+    };
+    el.thumb.addEventListener("click", onClick);
+    el.thumb.addEventListener(
+      "close",
+      () => {
+        el.thumb.removeEventListener("click", onClick);
+        // 最初の画像は「何も書かない」で表す（本文の最初の画像を使う、と同じ）
+        resolve(picked === null ? null : picked === images[0] ? "" : picked);
+      },
+      { once: true },
+    );
+    el.thumb.showModal();
+  });
+}
+
 async function publish() {
   if (el.draft.checked) throw new Error("下書きを外すと公開できる");
+  // 本文に画像があれば、サムネを選んでから公開する。なければアイコン（何も書かない）
+  const images = imagesIn(el.body.value);
+  if (images.length) {
+    const pick = await pickThumb(images);
+    if (pick === null) return void (st.note = { text: "公開をやめた", kind: "" });
+    st.thumb = pick;
+  } else st.thumb = "";
   if (dirty() || !st.exists) await save();
   const r = await api("POST", `/api/publish/${st.date}`);
   const where = r.branch === "main" ? "" : `（${r.branch} に送った。サイトに出るのは main）`;
@@ -606,6 +662,7 @@ async function remove(date) {
 }
 
 // ---------- 記法 ----------
+$("close-thumb").addEventListener("click", () => el.thumb.close());
 el.openHelp.addEventListener("click", () => el.help.showModal());
 el.closeHelp.addEventListener("click", () => el.help.close());
 el.help.addEventListener("click", (e) => {

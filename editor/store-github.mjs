@@ -272,18 +272,24 @@ export function createGithubStore({ kv, token, repo, branch = "main", api = "htt
     // rev は、保存してある中身の名前。保存するときに画面が送り返し、その間にほかの端末が書き換えていないかを見る
     async read(date) {
       const cur = await current(date);
-      if (!cur) return { exists: false, title: "", draft: false, body: "", rev: "" };
-      const { title, draft, body } = parseEntry(cur.raw);
-      return { exists: true, title, draft, body, rev: await revOf(cur.raw) };
+      if (!cur) return { exists: false, title: "", draft: false, thumbnail: "", body: "", rev: "" };
+      const { title, draft, thumbnail, body } = parseEntry(cur.raw);
+      return { exists: true, title, draft, thumbnail, body, rev: await revOf(cur.raw) };
     },
 
     async save(date, view) {
-      const next = { title: String(view.title ?? ""), draft: !!view.draft, body: tidyBody(String(view.body ?? "")) };
       const cur = await current(date);
       const rev = cur ? await revOf(cur.raw) : "";
       // 開いたあとに、ほかの端末が保存していたら、上書きしない（KV には前の中身が残らないので）
       if (typeof view.rev === "string" && view.rev !== rev) throw new UserError("ほかの端末で書き換わっている。読み込み直す");
       const prev = cur ? parseEntry(cur.raw) : null;
+      const next = {
+        title: String(view.title ?? ""),
+        draft: !!view.draft,
+        // 画面がサムネを送ってこなければ、今のままにする
+        thumbnail: String(view.thumbnail ?? prev?.thumbnail ?? ""),
+        body: tidyBody(String(view.body ?? "")),
+      };
       if (!prev && !next.title.trim() && !next.body) throw new UserError("まだ何も書いていない");
       if (prev && sameView(prev, next)) return { changed: false, rev };
       const raw = serializeEntry(date, next, prev);
