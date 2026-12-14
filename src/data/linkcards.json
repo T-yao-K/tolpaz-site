@@ -161,11 +161,29 @@
     "image": "https://dqidbg5nbvame.cloudfront.net/rikeinavi/images/common/rikeinavi_renewal_tab_icon.png",
     "site": "理系ナビ"
   },
+  "https://scrapbox.io/ToLpaz-starburst-stream/": {
+    "title": "ToLpaz-starburst-stream",
+    "description": "日報テンプレ / 2026/10/03 方向性で生きる / 2026/10/02 リセット / 2026/09/05 目が肥える、慣れる、つまらなくなる / 2026/09/04 理性って多分ほどほどに弱くした方が人生面白いんじゃないです…",
+    "image": "https://scrapbox.io/assets/img/content-logo.png",
+    "site": "ToLpaz-starburst-stream"
+  },
   "https://sh-anime.shochiku.co.jp/jukishi-anime/": {
     "title": "アニメ「追放された転生重騎士はゲーム知識で無双する」公式サイト",
     "description": "毎週木曜 深夜0:26〜全国放送中＜MBS/TBS系28局”スーパーアニメイズムTURBO”枠にて＞",
     "image": "https://sh-anime.shochiku.co.jp/jukishi-anime/img/ju_ogp_1.jpg",
     "site": "アニメ「追放された転生重騎士はゲーム知識で無双する」公式サイト"
+  },
+  "https://tolpaz.com/diary/": {
+    "title": "日報｜ToLpaz",
+    "description": "ToLpazの日報。2024年から。",
+    "image": "https://tolpaz.com/icon-512.png",
+    "site": "ToLpaz"
+  },
+  "https://tolpaz.com/works/": {
+    "title": "これまで｜ToLpaz",
+    "description": "ToLpaz（Toya Okabe）の所属と、2024年からの活動の年表。",
+    "image": "https://tolpaz.com/icon-512.png",
+    "site": "ToLpaz"
   },
   "https://vrchat.com/home/launch?worldId=wrld_37c938d7-e1a7-4565-a2e2-fbe168a0810b": {
     "title": "FUGUparticleLive by ToLpaz",
