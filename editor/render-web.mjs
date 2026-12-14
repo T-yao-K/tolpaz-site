@@ -16,8 +16,10 @@ import rehypeStringify from "rehype-stringify";
 import Slugger from "github-slugger";
 import { remarkBreaks } from "../src/plugins/remark-breaks.mjs";
 import { createRemarkYoutube, fetchYoutubeMeta } from "../src/plugins/remark-youtube-core.mjs";
+import { createRemarkLinkcard } from "../src/plugins/remark-linkcard-core.mjs";
 import { remarkTerms, rehypeLocalImages } from "./render-parts.mjs";
 import youtube from "../src/data/youtube.json" with { type: "json" };
+import linkcards from "../src/data/linkcards.json" with { type: "json" };
 
 // 動画の題は、置いたときの src/data/youtube.json を同梱する。そこにない動画は YouTube に聞いて、
 // この Worker が生きている間だけ覚えておく（サイトの控えは、次にサイトをビルドしたときに増える）
@@ -32,6 +34,11 @@ const remarkYoutube = createRemarkYoutube({
     return meta;
   },
 });
+
+// リンクの札も同じ。置いたときの src/data/linkcards.json を同梱し、そこにない URL はその頁を取りに行って、
+// この Worker が生きている間だけ覚えておく（取れなかった URL をしばらく取り直さないのは、本体の側でやっている）
+const cards = { ...linkcards };
+const remarkLinkcard = createRemarkLinkcard({ load: () => cards });
 
 const textOf = (node) => (node.type === "text" ? node.value : (node.children ?? []).map(textOf).join(""));
 
@@ -99,6 +106,7 @@ export async function renderMarkdown(body) {
     .use(remarkGfm)
     .use(remarkBreaks)
     .use(remarkYoutube)
+    .use(remarkLinkcard)
     .use(remarkTerms)
     .use(remarkRehype, { allowDangerousHtml: true, passThrough: [] })
     .use(rehypePlainCode)

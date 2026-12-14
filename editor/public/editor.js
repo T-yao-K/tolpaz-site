@@ -338,19 +338,27 @@ async function renderPreview() {
     // 変換に失敗したら、前の表示のままにしておく
   }
 }
-// 変わったところだけを差し替える（打つたびに画像が読み直されて、がたつかないように）
+// 変わったところだけを差し替える（打つたびに画像が読み直されて、がたつかないように）。
+// 比べるのは、入れたときの HTML。入れたあとで変わったもの（画像が読めずに枠を外したリンクの札）も、同じなら入れ直さない
+const pvSource = new WeakMap();
+const sourceOf = (node) => node.nodeType + (node.outerHTML ?? node.nodeValue);
 function patch(root, html) {
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
   const next = [...tpl.content.childNodes];
   const cur = [...root.childNodes];
+  const want = next.map(sourceOf);
+  const same = (i, j) => (pvSource.get(cur[i]) ?? sourceOf(cur[i])) === want[j];
   let a = 0;
-  while (a < cur.length && a < next.length && cur[a].isEqualNode(next[a])) a++;
+  while (a < cur.length && a < next.length && same(a, a)) a++;
   let b = 0;
-  while (b < cur.length - a && b < next.length - a && cur[cur.length - 1 - b].isEqualNode(next[next.length - 1 - b])) b++;
+  while (b < cur.length - a && b < next.length - a && same(cur.length - 1 - b, next.length - 1 - b)) b++;
   for (let i = a; i < cur.length - b; i++) cur[i].remove();
   const ref = cur[cur.length - b] ?? null;
-  for (let i = a; i < next.length - b; i++) root.insertBefore(next[i], ref);
+  for (let i = a; i < next.length - b; i++) {
+    pvSource.set(next[i], want[i]);
+    root.insertBefore(next[i], ref);
+  }
 }
 // プレビューの中のリンクは、外へのものだけ別のタブで開く（サイトの中の頁は、エディタにはない）
 el.pvBody.addEventListener("click", (e) => {

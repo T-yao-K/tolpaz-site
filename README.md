@@ -131,6 +131,7 @@ draft: false
 - 画像は `src/assets/diary/YYYY-MM-DD/` に置き、本文からは `../../assets/diary/YYYY-MM-DD/名前` で指す。ビルドのときに最適化される
 - 段落の中の改行は、そのまま改行として出る
 - ほかの日へのリンクは `[2026/12/13 題](/diary/2026-12-13/)`
+- URL だけを一行に置くと、その頁の題・説明・画像の札になる（YouTube はサムネと題の札）。文の途中に置いた URL は、URL の代わりに題が出る。`[文字](URL)` と書いたリンクは、そのまま。中身は頁の OGP から読み、[`src/data/linkcards.json`](./src/data/linkcards.json) に控える（YouTube は `youtube.json`）。札が変なときは、控えのその URL を `null` に書き換えると、元のリンクに戻る
 - 言葉でつなぐときは `[[語]]`。下の「日報のつながり」
 
 #### 日報のつながり
@@ -252,7 +253,7 @@ Cloudflare のアカウント（tolpaz.com を入れてあるもの）と、GitH
 
 ##### エディタを直したあと
 
-ネットのエディタは、置いたときの中身で動いている。`editor/` を直したとき、サイトの見た目（`src/styles/`）や動画の題の控え（`src/data/youtube.json`）を変えてエディタにも映したいときは、置き直す。
+ネットのエディタは、置いたときの中身で動いている。`editor/` を直したとき、サイトの見た目（`src/styles/`）や動画の題とリンクの札の控え（`src/data/youtube.json`、`src/data/linkcards.json`）を変えてエディタにも映したいときは、置き直す。
 
 ```bash
 cd editor/worker
