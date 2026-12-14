@@ -1,9 +1,9 @@
-// 保存と公開は、ここだけでやる（ファイルに書く・git に入れる）。
-// エディタをネットに置くときは、同じ形の store（GitHub の API に書くもの）を作って、server.mjs で差し替える。
+// 手元のエディタの、保存と公開。ここだけがファイルと git に触る。
+// ネットに置いたエディタは、同じ形の store-github.mjs（KV と GitHub の API）を使う。
 //
-//   list()                    → [{ date, title, draft }]（新しい順）
-//   read(date)                → { exists, title, draft, body }
-//   save(date, view)          → { changed }          view は { title, draft, body }
+//   list()                    → [{ date, title, draft }]（新しい順。store-github は、書きかけのある日に pending: true を付ける）
+//   read(date)                → { exists, title, draft, body }（store-github は rev も返す）
+//   save(date, view)          → { changed }          view は { title, draft, body }（rev が付いてくるが、ここでは使わない）
 //   putImage(date, name, buf) → 本文に書くパス（../../assets/diary/YYYY-MM-DD/名前）
 //   readImage(date, name)     → Buffer（なければ null）
 //   terms()                   → [[語]] の候補
@@ -12,14 +12,15 @@
 //   removed()                 → [{ date, title }]  消した日（git に残っているもの。新しい順）
 //   restore(date)             → { restored }  消す前の中身を書き戻す（保存しただけの状態。公開は押し直す）
 //   info()                    → { kind, push, branch }
+//   sync()                    → { ok, changed, message }  GitHub の新しい分を取り込む（ここだけ。起動のときに一度呼ぶ）
 
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { parseEntry, serializeEntry, sameView, tidyBody, referencedImages, termsIn } from "./entry.mjs";
+import { UserError } from "./errors.mjs";
 
-// 使う人に、そのまま見せてよい失敗
-export class UserError extends Error {}
+export { UserError };
 
 const CONTENT = "src/content/diary";
 const ASSETS = "src/assets/diary";
@@ -30,13 +31,13 @@ export function createLocalStore({ repo, push = true }) {
   const mdOf = (date) => `${CONTENT}/${date}.md`;
   const readOrNull = (rel, enc) => fs.readFile(abs(rel), enc).catch((e) => (e.code === "ENOENT" ? null : Promise.reject(e)));
 
-  const git = (args) =>
+  const git = (args, timeout = 120_000) =>
     new Promise((resolve, reject) => {
       execFile(
         "git",
         args,
         // 認証を端末に聞きにいって止まったままにならないようにする
-        { cwd: repo, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, timeout: 120_000, windowsHide: true },
+        { cwd: repo, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, timeout, windowsHide: true },
         (err, stdout, stderr) => (err ? reject(new UserError(`git ${args[0]}: ${(stderr || err.message).trim()}`)) : resolve(stdout)),
       );
     });
@@ -53,6 +54,20 @@ export function createLocalStore({ repo, push = true }) {
   return {
     async info() {
       return { kind: "local", push, branch: await branch().catch(() => "") };
+    },
+
+    // ネットのエディタで公開した分（GitHub に入った commit）を取り込む。早送りで済むときだけ。
+    // つながらない、手元にまだ送っていない commit がある、などでできなくても、エディタは始める
+    async sync() {
+      try {
+        const before = (await git(["rev-parse", "HEAD"])).trim();
+        await git(["fetch"], 30_000);
+        await git(["pull", "--ff-only"], 30_000);
+        return { ok: true, changed: (await git(["rev-parse", "HEAD"])).trim() !== before, message: "" };
+      } catch (e) {
+        const lines = e.message.split("\n");
+        return { ok: false, changed: false, message: lines.find((l) => l.includes("fatal:")) ?? lines[0] };
+      }
     },
 
     async list() {

@@ -1,0 +1,35 @@
+// 日報のエディタを Cloudflare に置くときの設定。置き方は README の「エディタをネットに置くとき」。
+// このファイルは、リポジトリの直下には置かない（直下にあると、Cloudflare Pages がサイトのビルドに使ってしまう）。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tolpaz-diary-editor",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+
+  // 住所は write.tolpaz.com だけ。workers.dev とプレビューの住所は作らない
+  "routes": [{ "pattern": "write.tolpaz.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // 画面（editor/public/）。先に Worker を通して、鍵を確かめてから出す
+  "assets": { "directory": "../public", "binding": "ASSETS", "run_worker_first": true },
+
+  // 書きかけの置き場所。`npx wrangler kv namespace create DIARY` で作り、出てきた id をここに書く
+  "kv_namespaces": [{ "binding": "DIARY", "id": "ここに KV の id" }],
+
+  "vars": {
+    // Zero Trust のチームの住所と、Access のアプリケーションの AUD タグ
+    "ACCESS_TEAM_DOMAIN": "ここにチームの名前.cloudflareaccess.com",
+    "ACCESS_AUD": "ここに AUD タグ",
+    // 公開する先
+    "GITHUB_REPO": "T-yao-K/tolpaz-site",
+    "GITHUB_BRANCH": "main"
+  },
+  // GitHub のトークンは、ここには書かない。`npx wrangler secret put GITHUB_TOKEN` で入れる
+
+  // 手元で試すとき（npx wrangler dev）。Worker から見た住所を localhost にしておく（.dev.vars の ACCESS_SKIP は、手元の住所でしか効かない）
+  "dev": { "host": "localhost", "ip": "127.0.0.1", "port": 8787 },
+
+  // サイトの CSS を、字として同梱する
+  "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }]
+}

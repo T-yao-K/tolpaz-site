@@ -1,0 +1,6 @@
+# 手元で `npx wrangler dev` を回すときの値。.dev.vars という名前で写して使う（.dev.vars は git に入れない）。
+# 入口の鍵を見ない（手元の住所から来たときだけ効く）
+ACCESS_SKIP=1
+# 偽物の GitHub（node test/fake-github.mjs が立てる）に向ける。本物に書き込まないように
+GITHUB_API=http://127.0.0.1:8788
+GITHUB_TOKEN=fake-token

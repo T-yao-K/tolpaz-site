@@ -7,19 +7,19 @@
 //   node editor/server.mjs [--no-push] [--no-open] [--port 4400]
 //   環境変数 DIARY_NO_PUSH=1 でも push を止められる
 //
-// ここは画面と API の受け口だけ。ファイルと git に触るのは store-local.mjs、
-// frontmatter の読み書きは entry.mjs、画像を縮めるのは image.mjs、プレビューの変換は render.mjs。
+// ここは手元の受け口だけ。API の中身は api.mjs（ネットに置いた Worker と同じもの）、ファイルと git に触るのは store-local.mjs、
+// frontmatter の読み書きは entry.mjs、プレビューの変換は render.mjs。画像は画面の側（public/shrink.js）で縮めてから届く。
+// ネットに置くときの受け口は worker/worker.mjs（README の「エディタをネットに置くとき」）。
 
 import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
-import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createLocalStore, UserError } from "./store-local.mjs";
-import { isDate } from "./entry.mjs";
-import { shrink } from "./image.mjs";
+import { createApi } from "./api.mjs";
+import { createLocalStore } from "./store-local.mjs";
 import { createRenderer } from "./render.mjs";
+import { siteVars } from "./site-css.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
@@ -29,28 +29,19 @@ const noOpen = args.includes("--no-open");
 const portArg = args.includes("--port") ? Number(args[args.indexOf("--port") + 1]) : Number(process.env.PORT);
 let port = Number.isInteger(portArg) && portArg > 0 ? portArg : 4400;
 
-// ネットに置くときは、ここを GitHub の API に書く store に替える（README の「エディタをネットに置くとき」）
 const store = createLocalStore({ repo, push: !noPush });
-const render = await createRenderer(repo);
+const api = createApi({ store, render: await createRenderer(repo) });
+
+// ネットのエディタで公開した分を、始める前に取り込む。できなくても、そのまま始める
+const synced = await store.sync();
+if (!synced.ok) console.warn(`GitHub の新しい分を取り込めなかった（ネットで書いた日が、まだ手元にないかもしれない）: ${synced.message}`);
+else if (synced.changed) console.log("GitHub の新しい分を取り込んだ");
 
 // ---------- サイトの見た目を借りる ----------
-// プレビューは src/styles/diary.css をそのまま使う。色と書体は site.css の @theme と :root、
-// portfolio.css の :root から抜き出す（写しを持たないので、サイトの色を変えればここも変わる）。
-async function siteVars() {
+// プレビューは src/styles/diary.css をそのまま使う。色と書体は site.css と portfolio.css から抜き出す（site-css.mjs）
+async function siteVarsCss() {
   const read = (name) => fs.readFile(path.join(repo, "src", "styles", name), "utf8").catch(() => "");
-  const [site, portfolio] = await Promise.all([read("site.css"), read("portfolio.css")]);
-  const pick = (css, re, wrap = (s) => s) => {
-    const m = css.match(re);
-    if (!m) console.warn(`サイトの CSS から ${re} を見つけられなかった。エディタの色が抜ける`);
-    return m ? wrap(m[0]) : "";
-  };
-  return [
-    pick(site, /@theme\s*\{[^}]*\}/, (s) => s.replace(/@theme/, ":root")),
-    pick(site, /^:root\s*\{[^}]*\}/m),
-    pick(portfolio, /^:root\s*\{[^}]*\}/m),
-    pick(site, /^\.num\s*\{[^}]*\}/m),
-    pick(portfolio, /^\.yagasuri\s*\{[^}]*\}/m),
-  ].join("\n");
+  return siteVars(...(await Promise.all([read("site.css"), read("portfolio.css")])));
 }
 
 // ---------- 受け口 ----------
@@ -75,14 +66,15 @@ const send = (res, status, body, type = "application/json; charset=utf-8") => {
   res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
   res.end(body);
 };
-const json = (res, data, status = 200) => send(res, status, JSON.stringify(data));
 
-async function readBody(req, limit) {
+// 受け取る中身の上限（画像は縮めてから届くが、GIF は元のまま来る）。越えたら null
+const MAX_BODY = 60e6;
+async function readBody(req) {
   const chunks = [];
   let size = 0;
   for await (const c of req) {
     size += c.length;
-    if (size > limit) throw new UserError("大きすぎる");
+    if (size > MAX_BODY) return null;
     chunks.push(c);
   }
   return Buffer.concat(chunks);
@@ -108,22 +100,22 @@ function allowed(req) {
 async function handle(req, res) {
   if (!allowed(req)) return send(res, 403, "forbidden", "text/plain");
   const url = new URL(req.url, `http://${req.headers.host}`);
-  const p = decodeURIComponent(url.pathname);
-  const m = (re) => p.match(re);
-  let hit;
+  const reading = req.method === "GET" || req.method === "HEAD";
+
+  // API（api.mjs）。Node の req を、Worker と同じ Request にして渡す
+  const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, [v].flat().join(", ")]));
+  const body = reading ? undefined : await readBody(req);
+  if (body === null) return send(res, 400, JSON.stringify({ error: "大きすぎる" }));
+  const response = await api(new Request(url, { method: req.method, headers, body }));
+  if (response) {
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    return res.end(Buffer.from(await response.arrayBuffer()));
+  }
 
   if (req.method === "GET") {
-    if (p === "/api/info") return json(res, await store.info());
-    if (p === "/api/list") return json(res, await store.list());
-    if (p === "/api/terms") return json(res, await store.terms());
-    if (p === "/api/removed") return json(res, await store.removed());
-    if ((hit = m(/^\/api\/entry\/([\d-]+)$/)) && isDate(hit[1])) return json(res, await store.read(hit[1]));
-    if (p === "/site/vars.css") return send(res, 200, await siteVars(), MIME[".css"]);
+    const p = decodeURIComponent(url.pathname);
+    if (p === "/site/vars.css") return send(res, 200, await siteVarsCss(), MIME[".css"]);
     if (p === "/site/diary.css") return (await sendFile(res, path.join(repo, "src", "styles", "diary.css"))) || send(res, 404, "");
-    if ((hit = m(/^\/assets\/diary\/([\d-]+)\/([A-Za-z0-9_-][A-Za-z0-9_.-]*)$/)) && isDate(hit[1])) {
-      const body = await store.readImage(hit[1], hit[2]);
-      return body ? send(res, 200, body, MIME[path.extname(hit[2]).toLowerCase()] ?? "application/octet-stream") : send(res, 404, "");
-    }
     // 画面の部品。なければサイトの public/（favicon、本文に埋めた動画）を見る
     const rel = path.normalize(p === "/" ? "index.html" : p.slice(1));
     if (!rel.startsWith("..") && !path.isAbsolute(rel)) {
@@ -131,44 +123,14 @@ async function handle(req, res) {
         if (await sendFile(res, path.join(base, rel))) return;
       }
     }
-    return send(res, 404, "not found", "text/plain");
-  }
-
-  if (req.method === "DELETE" && (hit = m(/^\/api\/entry\/([\d-]+)$/)) && isDate(hit[1])) {
-    return json(res, await store.remove(hit[1]));
-  }
-  if (req.method === "PUT" && (hit = m(/^\/api\/entry\/([\d-]+)$/)) && isDate(hit[1])) {
-    return json(res, await store.save(hit[1], JSON.parse(await readBody(req, 5e6))));
-  }
-  if (req.method === "POST") {
-    if (p === "/api/preview") {
-      const { body } = JSON.parse(await readBody(req, 5e6));
-      return json(res, { html: await render(String(body ?? "")) });
-    }
-    if ((hit = m(/^\/api\/image\/([\d-]+)$/)) && isDate(hit[1])) {
-      const input = await readBody(req, 60e6);
-      const shrunk = await shrink(input).catch(() => {
-        throw new UserError("画像として読めなかった");
-      });
-      // 名前は元の中身から作る。同じ画像をもう一度入れても、ファイルは増えない
-      const name = `${crypto.createHash("sha1").update(input).digest("hex").slice(0, 12)}.${shrunk.ext}`;
-      return json(res, { markdown: `![](${await store.putImage(hit[1], name, shrunk.bytes)})` });
-    }
-    if ((hit = m(/^\/api\/restore\/([\d-]+)$/)) && isDate(hit[1])) {
-      return json(res, await store.restore(hit[1]));
-    }
-    if ((hit = m(/^\/api\/publish\/([\d-]+)$/)) && isDate(hit[1])) {
-      if ((await store.read(hit[1])).draft) throw new UserError("下書きを外すと公開できる");
-      return json(res, await store.publish(hit[1]));
-    }
   }
   send(res, 404, "not found", "text/plain");
 }
 
 const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => {
-    if (!(e instanceof UserError)) console.error(e);
-    if (!res.headersSent) json(res, { error: e instanceof UserError ? e.message : `うまくいかなかった: ${e.message}` }, e instanceof UserError ? 400 : 500);
+    console.error(e);
+    if (!res.headersSent) send(res, 500, JSON.stringify({ error: `うまくいかなかった: ${e.message}` }));
     else res.end();
   });
 });

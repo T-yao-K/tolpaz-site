@@ -1,5 +1,8 @@
-// 日報のエディタの画面。サーバー（editor/server.mjs）の API だけを叩く。
+// 日報のエディタの画面。API（editor/api.mjs）だけを叩く。手元（server.mjs）でも、ネットに置いたもの（worker/worker.mjs）でも、同じ画面。
 // 書きかけは、保存するまでブラウザ（localStorage）に日付ごとに控えてある。ほかの日へ移っても、閉じても、消えない。
+// 「保存」した先は、手元ではファイル、ネットでは Cloudflare KV（ほかの端末から続きを書ける）。
+
+import { shrink } from "/shrink.js";
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -37,9 +40,12 @@ async function api(method, url, body, type) {
     method,
     headers: body === undefined ? {} : { "content-type": type || "application/json" },
     body: body === undefined ? undefined : type ? body : JSON.stringify(body),
+  }).catch(() => {
+    // 電波がないときと、ネットのエディタで入口の鍵が切れたとき（入り直しの頁へ飛ばされて、ここには返ってこない）
+    throw new Error("つながらない。頁を読み込み直す");
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `うまくいかなかった（${res.status}）`);
+  if (!res.ok) throw new Error(data.error || (res.status === 403 ? "通してもらえなかった。頁を読み込み直す" : `うまくいかなかった（${res.status}）`));
   return data;
 }
 
@@ -48,10 +54,12 @@ const st = {
   date: "",
   exists: false, // ファイルが既にあるか
   saved: { title: "", draft: false, body: "" }, // ファイルにある中身
+  rev: undefined, // 保存してある中身の名前（ネットのエディタだけ。保存のときに送り返して、ほかの端末の保存とぶつかっていないかを見てもらう）
   note: null, // 帯に出す一言 { text, kind }
   busy: false,
   fresh: false, // 開いた直後で、まだプレビューを出していない
   push: true,
+  kind: "local", // "web" なら、ネットに置いたエディタ
   terms: [],
 };
 
@@ -138,6 +146,7 @@ async function open(date, carry = null) {
   st.date = date;
   st.exists = e.exists;
   st.saved = { title: e.title, draft: e.draft, body: e.body };
+  st.rev = e.rev;
   fill(carry ?? backup.read(date) ?? st.saved);
   el.date.value = date;
   history.replaceState(null, "", `#${date}`);
@@ -165,7 +174,8 @@ async function run(job) {
 
 async function save() {
   const v = view();
-  await api("PUT", `/api/entry/${st.date}`, v);
+  const r = await api("PUT", `/api/entry/${st.date}`, { ...v, rev: st.rev });
+  st.rev = r.rev;
   st.exists = true;
   st.saved = v;
   backup.drop(st.date);
@@ -180,7 +190,9 @@ async function publish() {
   const text = r.pushed
     ? r.committed
       ? `公開した${where}`
-      : `送った。新しい変更はなかった${where}`
+      : st.kind === "web"
+        ? "新しい変更はなかった"
+        : `送った。新しい変更はなかった${where}`
     : r.committed
       ? "コミットした（push は止めてある）"
       : "新しい変更はなかった（push は止めてある）";
@@ -314,7 +326,9 @@ async function addImages(files) {
     for (const f of images) {
       st.note = { text: "画像を入れている…", kind: "" };
       refresh();
-      const { markdown } = await api("POST", `/api/image/${st.date}`, f, f.type);
+      // 縮めるのは、ここ（ブラウザ）でやる。サーバーは、届いたものを置くだけ
+      const { blob, name } = await shrink(f);
+      const { markdown } = await api("PUT", `/api/image/${st.date}/${name}`, blob, blob.type);
       // 画像は前後を一行ずつ空けて、独りの段落にする
       const t = el.body.value;
       const before = t.slice(0, el.body.selectionStart);
@@ -535,7 +549,8 @@ async function openList() {
   const extra = [...new Set([today(), ...unsaved])].filter((d) => !known.has(d)).map((date) => ({ date, title: backup.read(date)?.title ?? "", draft: false }));
   listed = [...saved, ...extra]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map((r) => ({ ...r, mark: unsaved.has(r.date) ? "未保存" : r.draft ? "下書き" : !known.has(r.date) ? "今日" : "" }));
+    // 「未公開」は、ネットのエディタで、保存したまま公開していない日
+    .map((r) => ({ ...r, mark: unsaved.has(r.date) ? "未保存" : r.draft ? "下書き" : r.pending ? "未公開" : !known.has(r.date) ? "今日" : "" }));
   el.filter.value = "";
   drawRows();
   el.list.showModal();
@@ -587,6 +602,7 @@ window.visualViewport?.addEventListener("resize", () => {
 run(async () => {
   const info = await api("GET", "/api/info");
   st.push = info.push;
+  st.kind = info.kind;
   if (!info.push) el.publish.title = "push は止めてある（commit まで）";
   api("GET", "/api/terms").then((t) => (st.terms = t)).catch(() => {});
   const fromHash = location.hash.slice(1);

@@ -59,13 +59,16 @@ src/
 scripts/
 ├── sync-diary.mjs       # vault の日報を src/content/diary/ へ写す
 └── diary-missing.json   # 写すときに落とせなかった画像と動画の一覧
-editor/                  # 日報を書いて公開する、手元のエディタ（npm run write）
-├── server.mjs           # 画面と API の受け口
-├── store-local.mjs      # 保存と公開（ファイルに書く・git に入れる）。ここだけがファイルと git に触る
+editor/                  # 日報を書いて公開するエディタ。手元（npm run write）と、ネット（write.tolpaz.com）
+├── public/              # 画面（手元もネットも同じ）。shrink.js が、画像をブラウザの中で縮める
+├── api.mjs              # 画面が叩く API（手元もネットも同じ）
 ├── entry.mjs            # frontmatter の読み書き
-├── image.mjs            # 画像を WebP に縮める
-├── render.mjs           # プレビューの変換（サイトと同じ）
-└── public/              # 画面
+├── server.mjs           # 手元の受け口
+├── store-local.mjs      # 手元の保存と公開（ファイルに書く・git に入れる）。ここだけがファイルと git に触る
+├── render.mjs           # 手元のプレビューの変換（Astro の変換を借りる。サイトと同じ）
+├── store-github.mjs     # ネットの保存と公開（Cloudflare KV と GitHub の API）
+├── render-web.mjs       # ネットのプレビューの変換（サイトと同じ HTML を出す、Worker に載る組み立て）
+└── worker/              # ネットの受け口（Cloudflare Worker）と、その設定・試験。ここだけ別に npm install する
 ```
 
 スキーマ定義は [`src/content.config.ts`](./src/content.config.ts) を参照。
@@ -156,21 +159,120 @@ npm run write:try    # 同じ。ただし「公開」は commit までで、push
 
 - 開くと今日の日付になっている。日付の欄で別の日に替えられる。既にある日は「一覧」から開いて直せる
 - 左に題と本文（Markdown）、右にプレビュー。スマホの幅では「書く」「見る」のタブで切り替える。プレビューは、サイトと同じ変換（`astro.config.mjs` の設定）と同じ `diary.css` で出している
-- 画像は、本文に貼り付ける（クリップボード）、落とす（ドラッグ＆ドロップ）、「画像」から選ぶ、のどれでも入る。WebP に縮めて（設定は `sync-diary.mjs` と同じ）`src/assets/diary/YYYY-MM-DD/` に置き、本文の今の位置に `![](…)` を挿す
+- 画像は、本文に貼り付ける（クリップボード）、落とす（ドラッグ＆ドロップ）、「画像」から選ぶ、のどれでも入る。ブラウザの中で WebP に縮めて（大きさと質は `sync-diary.mjs` と同じ。[`editor/public/shrink.js`](./editor/public/shrink.js)）`src/assets/diary/YYYY-MM-DD/` に置き、本文の今の位置に `![](…)` を挿す
 - リンクは `[[語]]` と書く。`[[` を打つと候補（これまでの日報と今の本文にある語、`src/data/diary-terms.json` の語）が出て、Enter で選べる
 - 「保存」（Ctrl+S）で `src/content/diary/YYYY-MM-DD.md` に書く。「下書き」に印を付けると `draft: true` になる。エディタが知らない frontmatter（`summary` など）はそのまま残す。何も変えずに保存したときは、ファイルを書き換えない
 - 保存する前の書きかけは、ブラウザが日付ごとに控えている。閉じても、ほかの日へ移っても残る。既にある日は、「戻す」で保存してある中身に戻せる
 - 「公開」で、その日の `.md` と、そこから指している画像だけを commit して（「日報 YYYY-MM-DD を書いた」、直したときは「直した」）、今のブランチを push する。`main` にいれば、そのままサイトに出る。下書きのままでは公開できない
+- 起動のときに、GitHub の新しい分を取り込む（`git fetch` と `git pull --ff-only`）。ネットのエディタ（下）で公開した日が、手元にも入る。つながらないときや、手元にまだ push していない commit があって早送りできないときは、その旨を端末に出して、そのまま始まる（そのときは、自分で `git pull --rebase` などで揃える）
 
-#### エディタをネットに置くとき（まだやっていない）
+#### エディタをネットに置くとき
 
-スマホから書けるように、あとで Cloudflare に置く。ファイルと git に触るのは [`editor/store-local.mjs`](./editor/store-local.mjs) だけにしてあるので、ここを差し替える。
+スマホからも書けるように、同じエディタを Cloudflare の Worker に載せて `https://write.tolpaz.com/` で開けるようにする。画面（[`editor/public/`](./editor/public/)）と API（[`editor/api.mjs`](./editor/api.mjs)）は手元のエディタと同じもので、違うのは次の三つ。
 
-- `store-local.mjs` と同じ形（`list`・`read`・`save`・`putImage`・`readImage`・`terms`・`publish`・`info`）で、GitHub の API でこのリポジトリを読み書きする store を作る。frontmatter の読み書き（`entry.mjs`）は、そのまま使える
-- `server.mjs`（受け口）を Cloudflare の Worker に載せ替え、`createLocalStore` を新しい store に替える。画面（`editor/public/`）は API を叩くだけなので、変えない
-- 画像を縮める `sharp` は Worker では動かない。縮めるのをブラウザの側に移すか、GitHub Actions に任せる
-- GitHub の API では、保存がそのまま commit になる。「保存」と「公開」をどう分けるか（下書きのまま commit する、など）は、そのとき決める
-- 入れるのは本人だけにする（Cloudflare Access）。GitHub のトークンは Worker の secret に置き、リポジトリには入れない
+| | 手元（`npm run write`） | ネット（`write.tolpaz.com`） |
+|---|---|---|
+| 「保存」 | `src/content/diary/` のファイル | Cloudflare KV（書きかけ）。スマホで保存した続きを、パソコンで開ける |
+| 「公開」「消す」 | git の commit と push | GitHub の API で、`main` に commit を一つ作る。サイトは、手元から push したときと同じように作り直される |
+| 入口 | 手元の機械からだけ開ける | Cloudflare Access が、決めたメールアドレスの人だけを通す |
+
+仕組みは [`editor/worker/`](./editor/worker/)（受け口と設定）と [`editor/store-github.mjs`](./editor/store-github.mjs)（保存と公開）にある。
+
+##### 置く手順（最初の一度だけ）
+
+Cloudflare のアカウント（tolpaz.com を入れてあるもの）と、GitHub のアカウント（このリポジトリの持ち主）で進める。コマンドは、どれも `editor/worker/` の中で打つ。画面の言葉は、Cloudflare や GitHub の側で変わることがある。
+
+1. **道具を入れる**
+
+   ```bash
+   cd editor/worker
+   npm install
+   npx wrangler login      # ブラウザが開く。Cloudflare に入って「Allow」を押す
+   ```
+
+2. **入口の鍵を作る（Cloudflare Access）**。Cloudflare のダッシュボードで「Zero Trust」を開く。初めてなら、チームの名前を決めて、無料のプラン（Free）を選ぶ（支払い方法の登録を求められることがある。無料のままで足りる）
+   1. 「Access」→「Applications」→「Add an application」→「Self-hosted」
+   2. 名前は何でもよい（例：`diary editor`）。「Public hostname」（アプリケーションの住所）に、サブドメイン `write`、ドメイン `tolpaz.com` を入れる
+   3. ポリシーを一つ足す。Action は「Allow」、Include の Selector は「Emails」、値は自分のメールアドレス。ほかの人は入れない
+   4. 保存したら、そのアプリケーションの画面にある **Application Audience (AUD) Tag**（長い英数字）を控える
+   5. 「Settings」の中にある **チームの住所**（Team domain。`チームの名前.cloudflareaccess.com`）を控える
+
+3. **書きかけの置き場所を作る（KV）**
+
+   ```bash
+   npx wrangler kv namespace create DIARY
+   ```
+
+   出てきた `id`（32 字の英数字）を控える。「設定ファイルに足すか」と聞かれたら、No と答える（次の手順で、自分で書く）。
+
+4. **設定に書く**。[`editor/worker/wrangler.jsonc`](./editor/worker/wrangler.jsonc) の「ここに…」と書いてある三か所を、控えた値に替える
+
+   | 場所 | 入れる値 |
+   |---|---|
+   | `kv_namespaces` の `id` | 手順 3 の id |
+   | `vars` の `ACCESS_TEAM_DOMAIN` | 手順 2 のチームの住所（`https://` は付けない） |
+   | `vars` の `ACCESS_AUD` | 手順 2 の AUD Tag |
+
+   この三つは、知られても困らない値なので、commit してよい。
+
+5. **置く**
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+   `write.tolpaz.com` の DNS と証明書は、このときに自動で作られる（設定の `routes` に書いてある）。先に同じ名前の DNS レコードを手で作ってあると止まるので、あれば消しておく。
+
+6. **GitHub のトークンを作って、渡す**。GitHub の「Settings」→「Developer settings」→「Personal access tokens」→「Fine-grained tokens」→「Generate new token」
+   - Repository access：「Only select repositories」で `T-yao-K/tolpaz-site` だけ
+   - Permissions：「Repository permissions」の **Contents** を「Read and write」に（Metadata は自動で Read-only になる）。ほかは要らない
+   - Expiration：期限を決める。切れたら、作り直して、下のコマンドをもう一度打つ
+
+   出てきたトークン（`github_pat_…`）を、Worker に渡す。リポジトリにも、設定ファイルにも書かない。
+
+   ```bash
+   npx wrangler secret put GITHUB_TOKEN     # 聞かれたら、トークンを貼って Enter
+   ```
+
+7. **開く**。スマホやパソコンで `https://write.tolpaz.com/` を開く。Cloudflare の入口が出るので、メールアドレスを入れ、届いた番号を入れる。エディタが出て、一覧に今までの日報が並べば、できている
+
+##### 使うときに知っておくこと
+
+- 「保存」は KV に置くだけで、サイトには出ない。一覧では、その日に「未公開」と付く。「公開」を押すと、`.md` と貼った画像をまとめて一つの commit にして `main` に入れ、KV の書きかけを消す
+- 書きかけの続きをパソコンで書くときも、パソコンのブラウザで `write.tolpaz.com` を開く。手元のエディタ（`npm run write`）からは、KV の書きかけは見えない。手元のエディタは、起動のときに GitHub の新しい分を取り込むので、ネットで**公開**した日は手元にも入る
+- 二つの端末で同じ日を開いたまま、片方で保存し、もう片方の古い画面から保存すると、「ほかの端末で書き換わっている」と出て、上書きしない。読み込み直すと、保存してある中身が出て、古い画面で書いていた分は「未保存」として残る（「戻す」で保存してある中身に替わる）
+- KV は、保存した中身がほかの場所に届くまで、長いと 1 分ほどかかる。スマホで保存してすぐパソコンで開くと、前の中身が出ることがある。少し待って読み込み直す
+- 「消した日」には、ネットのエディタで消した日（KV に控えてある）と、手元のエディタで消して push した日（日報に触った新しい 100 個の commit から拾う）が出る。「戻す」は、消す前の `.md` と画像を、書きかけとして戻す
+- プレビューは、サイトと同じ HTML を出す（今ある日報を全部通して確かめてある）。違うのは、コードの囲み（```` ``` ````）に色が付かないことだけ
+- 画像は、ブラウザの中で縮めてから送る（手元のエディタも同じ）。WebP を書き出せないブラウザ（iPhone の Safari など）では JPEG になる
+- 無料の枠で気にすること：KV に書けるのは一日 1000 回まで（「保存」1 回、画像 1 枚ごとに 1 回）。一度の「公開」で送れる新しい画像は 40 枚ほどまで。画像は 1 枚 20MB まで（GIF は縮めないので、ここに当たることがある）
+- 「GitHub に断られた」と出たら、トークンの期限が切れている。手順 6 をやり直す
+
+##### エディタを直したあと
+
+ネットのエディタは、置いたときの中身で動いている。`editor/` を直したとき、サイトの見た目（`src/styles/`）や動画の題の控え（`src/data/youtube.json`）を変えてエディタにも映したいときは、置き直す。
+
+```bash
+cd editor/worker
+npx wrangler deploy
+```
+
+##### 手元で試す
+
+本物の GitHub にも Cloudflare にも触らずに、ネットのエディタを手元で動かせる。
+
+```bash
+cd editor/worker
+cp .dev.vars.example .dev.vars              # 入口の鍵を見ない設定と、偽物の GitHub の住所（PowerShell では Copy-Item）
+node test/fake-github.mjs --seed ../..      # 偽物の GitHub。今の日報を入れて始まる（別の端末で立てておく）
+npx wrangler dev                            # http://127.0.0.1:8787/ で開く。KV は .wrangler/ の中の偽物
+npm test                                    # 保存と公開、入口の鍵、プレビューがサイトと同じ HTML か、を確かめる
+```
+
+- `npm test` は、リポジトリの直下でも `npm install` してあること（プレビューを Astro の変換と比べる）
+- 偽物の GitHub に届いた commit は `http://127.0.0.1:8788/__fake/state` で見られる
+- `wrangler.jsonc` は `editor/worker/` に置いてある。リポジトリの直下に置くと、Cloudflare Pages がサイトのビルドに使ってしまう
+- [`editor/render-web.mjs`](./editor/render-web.mjs)（ネットのプレビュー）は、`astro.config.mjs` の `markdown` と同じ並びを手で書いてある。`markdown` の設定を変えたら、ここも合わせて、`npm test` で確かめる
 
 #### vault の日報を写す
 
