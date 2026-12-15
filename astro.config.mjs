@@ -9,7 +9,8 @@ import { remarkLinkcard } from './src/plugins/remark-linkcard.mjs';
 export default defineConfig({
   site: 'https://tolpaz.com',
   output: 'static',
-  integrations: [sitemap()],
+  // 日報は検索に出さないので、サイトの地図にも載せない
+  integrations: [sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/diary') })],
   vite: {
     plugins: [tailwindcss()],
   },
